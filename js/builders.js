@@ -28,9 +28,9 @@ function vocabQ(lvl, w){
     const others = pick(all.filter(x=>x!==w), 3);
     const r = Math.random(), onGrade = s => srsUpdate(key, s===1?2:s?1:0);
     const ex = `<span class="sub">Ex.: <i>${esc(w[2])}</i> <button class="btn ghost sm" onclick="speak(${esc(JSON.stringify(w[2]))})">🔊</button></span>`;
-    if(r<.3) return {kind:"mcq", skill:"vocab", title:"Vocabulário · significado", promptHtml:`O que significa <b>« ${esc(w[0])} »</b>? <button class="btn ghost sm" onclick="speak(${esc(JSON.stringify(frForms(w[0])[0]))})">🔊</button>`, prompt:w[0], options:[w[1],...others.map(o=>o[1])], answer:0, after:ex, onGrade};
+    if(r<.3) return {kind:"mcq", skill:"vocab", title:"Vocabulário · significado", promptHtml:`O que significa <b>« ${esc(w[0])} »</b>? <button class="btn ghost sm" aria-label="Ouvir" onclick="playWord(${esc(JSON.stringify(frForms(w[0])[0]))})">🔊</button>`, prompt:w[0], options:[w[1],...others.map(o=>o[1])], answer:0, after:ex, onGrade};
     if(r<.55) return {kind:"mcq", skill:"vocab", title:"Vocabulário · tradução", promptHtml:`Como se diz <b>« ${esc(w[1])} »</b> em francês?`, prompt:w[1], options:[w[0],...others.map(o=>o[0])], answer:0, after:ex, onGrade};
-    if(r<.75) return {kind:"mcq", skill:"co", title:"Vocabulário · escuta", prompt:"Ouça e escolha o significado", audio:frForms(w[0])[0], audioHint:"Ouça a palavra.", options:[w[1],...others.map(o=>o[1])], answer:0, after:`<b>${esc(w[0])}</b> — ${ex}`, reviewHtml:esc(w[0]), onGrade};
+    if(r<.75) return {kind:"mcq", skill:"co", title:"Vocabulário · escuta", prompt:"Ouça e escolha o significado", audio:frForms(w[0])[0], audioWord:true, audioHint:"Ouça a palavra.", options:[w[1],...others.map(o=>o[1])], answer:0, after:`<b>${esc(w[0])}</b> — ${ex}`, reviewHtml:esc(w[0]), onGrade};
     return {kind:"type", skill:"vocab", title:"Vocabulário · escreva", promptHtml:`Escreva em francês: <b>« ${esc(w[1])} »</b>`, prompt:w[1], answers:frForms(w[0]), placeholder:"ex.: la maison", after:ex, onGrade, xpMult:1.5};
   }
 }

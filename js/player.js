@@ -36,9 +36,9 @@ function renderQ(){
   let body = "";
   if(q.passage) body += `<div class="passage">${q.gloss ? glossHtml(q.passage) : esc(q.passage)}</div>${q.gloss?`<p class="sub" style="margin:-6px 0 10px;font-size:.85rem">💡 Toque nas palavras sublinhadas para ver a tradução.</p>`:""}`;
   if(q.audio) body += `<div class="audio-ctl">
-      <button class="bigplay" onclick="speak(P.q.audio)" title="Ouvir" aria-label="Ouvir o áudio">🔊</button>
+      <button class="bigplay" onclick="playQ()" title="Ouvir" aria-label="Ouvir o áudio">🔊</button>
       <button class="bigplay slow" onclick="speak(P.q.audio,0.65)" title="Ouvir devagar" aria-label="Ouvir devagar">🐢</button>
-      <span class="sub">${q.audioHint||"Ouça quantas vezes quiser (no exame real você ouve 1–2 vezes)."}</span></div>`;
+      <span class="sub">${q.audioHint||"Ouça quantas vezes quiser (no exame real você ouve 1–2 vezes)."}</span></div>${q.audioWord?`<p class="sub" id="natAttr" style="font-size:.8rem;margin:-6px 0 10px"></p>`:""}`;
   body += `<div class="qtitle">${esc(q.title||"")}${q.lvl?` · <span class="tag">${q.lvl}</span>`:""}</div>`;
   body += `<div class="prompt">${q.promptHtml || esc(q.prompt||"")}</div>`;
 
@@ -75,7 +75,7 @@ function renderQ(){
   if(P.deadline) tickTimer();
   if(q.kind==="type"){ const a=$("#ans"); a.focus(); a.addEventListener("keydown",e=>{ if(e.key==="Enter"){ e.preventDefault(); e.stopPropagation(); P.answered?nextQ():answerType(false,e);} }); }
   if(q.kind==="scramble") drawTiles();
-  if(q.audio && q.autoplay!==false) setTimeout(()=>speak(q.audio), 350);
+  if(q.audio && q.autoplay!==false) setTimeout(playQ, 350);
 }
 function askQuit(){
   const back = (P && P.cfg.again) || "#/";
@@ -86,6 +86,7 @@ function askQuit(){
   toast("Toque de novo para sair. O XP já ganho fica salvo.");
   setTimeout(()=>{ if(b.isConnected){ delete b.dataset.armed; b.textContent="✕"; b.classList.remove("red"); b.classList.add("ghost"); } }, 3000);
 }
+function playQ(){ if(!P||!P.q||!P.q.audio) return; P.q.audioWord ? playWord(P.q.audio) : speak(P.q.audio); }
 function insAccent(a){ const el=$("#ans"); const s=el.selectionStart; el.value = el.value.slice(0,s)+a+el.value.slice(el.selectionEnd); el.focus(); el.selectionStart=el.selectionEnd=s+a.length; }
 
 function drawTiles(){

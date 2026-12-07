@@ -1,8 +1,8 @@
 // Service worker: funciona offline e sempre busca a versão mais nova quando há internet.
-const CACHE = "francais-v3";
+const CACHE = "francais-v4";
 const ASSETS = ["./","index.html","css/style.css","manifest.webmanifest","icon.svg",
-  "js/core.js","js/player.js","js/builders.js","js/views.js","js/views2.js",
-  "js/data/vocab.js","js/data/grammar.js","js/data/texts.js","js/data/practice.js","js/data/writing.js"];
+  "js/core.js","js/player.js","js/builders.js","js/views.js","js/views2.js","js/views3.js",
+  "js/data/vocab.js","js/data/grammar.js","js/data/texts.js","js/data/texts2.js","js/data/oral.js","js/data/practice.js","js/data/writing.js"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS))); self.skipWaiting(); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k))))); self.clients.claim(); });
 self.addEventListener("fetch", e => {

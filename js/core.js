@@ -21,7 +21,7 @@ const DEFAULT_STATE = () => ({
   freezes:0, freezeEarned:0,
   quests:null,        // {date, ids, done:[], chest}
   qc:{date:null,c:{}},// contadores do dia para missões
-  onboarded:false, target:null, examDate:null,
+  onboarded:false, target:null, examDate:null, voice:null, orals:[],
 });
 let S;
 function load(){ try{ S = Object.assign(DEFAULT_STATE(), JSON.parse(localStorage.getItem(KEY)||"{}")); }catch(e){ S = DEFAULT_STATE(); } if(S.xp>0 && !S.onboarded) S.onboarded = true; }
@@ -93,6 +93,8 @@ const ACH = [
  ["dict10","🎧","Oreille fine","10 ditados perfeitos",()=>S.dictPerfect>=10],
  ["examB2","🎓","Niveau B2","Simulado estimou B2 ou mais",()=>S.exams.some(e=>LEVELS.indexOf(e.level)>=3)],
  ["examC1","🏛️","Niveau C1","Simulado estimou C1 ou mais",()=>S.exams.some(e=>LEVELS.indexOf(e.level)>=4)],
+ ["orator","🎤","Orateur","Primeira produção oral gravada",()=>(S.orals||[]).length>=1],
+ ["orator10","📣","Tribun","10 produções orais",()=>(S.orals||[]).length>=10],
  ["night","🦉","Oiseau de nuit","Praticou depois das 23h",()=>new Date().getHours()>=23 && (S.days[today()]||0)>0],
 ];
 function checkAch(){
@@ -105,26 +107,96 @@ function checkAch(){
 }
 
 /* --- Voz (Web Speech API) --- */
-let frVoice = null;
+let frVoice = null, frVoice2 = null;
+function frVoices(){ return "speechSynthesis" in window ? speechSynthesis.getVoices().filter(v=>v.lang && v.lang.toLowerCase().startsWith("fr")) : []; }
+function voiceScore(v){
+  let s = 0;
+  if(/natural|neural|online/i.test(v.name)) s += 5;      // vozes neurais (Edge, Windows)
+  if(/premium|enhanced|siri/i.test(v.name)) s += 4;     // vozes de alta qualidade (Apple)
+  if(/google/i.test(v.name)) s += 3;                    // Chrome
+  if(/fr-FR/i.test(v.lang)) s += 1;
+  return s;
+}
 function pickVoice(){
-  const vs = speechSynthesis.getVoices().filter(v=>v.lang && v.lang.toLowerCase().startsWith("fr"));
-  frVoice = vs.find(v=>/fr-FR/i.test(v.lang) && /google|natural|premium|enhanced|amélie|thomas|audrey/i.test(v.name)) || vs.find(v=>/fr-FR/i.test(v.lang)) || vs[0] || null;
+  const vs = frVoices().sort((a,b)=>voiceScore(b)-voiceScore(a));
+  frVoice = (S.voice && vs.find(v=>v.name===S.voice)) || vs[0] || null;
+  frVoice2 = vs.find(v=>v!==frVoice && voiceScore(v)>=voiceScore(frVoice||{name:"",lang:""})-3) || vs.find(v=>v!==frVoice) || null;
 }
 if("speechSynthesis" in window){ pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+let nativeAudioEl = null;
 function speak(text, rate){
+  if(!text) return;
   if(!("speechSynthesis" in window)){ toast("Seu navegador não suporta voz. Tente Chrome, Edge ou Safari."); return; }
-  speechSynthesis.cancel();
-  const clean = text.replace(/^— /gm,"").replace(/\n/g," ");
-  // frases separadas para pausas naturais e evitar cortes em textos longos
-  const parts = clean.match(/[^.!?…]+[.!?…]*\s*/g) || [clean];
-  parts.forEach(p=>{
-    const u = new SpeechSynthesisUtterance(p.trim());
-    u.lang = "fr-FR"; if(frVoice) u.voice = frVoice;
-    u.rate = rate || S.rate;
-    speechSynthesis.speak(u);
+  speechSynthesis.cancel(); if(nativeAudioEl){ nativeAudioEl.pause(); }
+  if(!frVoice) pickVoice();
+  // diálogos (linhas com « — »): alterna duas vozes para distinguir as pessoas
+  const lines = text.split("\n").filter(l=>l.trim());
+  const isDialog = lines.filter(l=>/^—\s/.test(l)).length >= 2;
+  let turn = -1;
+  lines.forEach(line=>{
+    if(/^—\s/.test(line)) turn++;
+    const second = isDialog && turn % 2 === 1;
+    const clean = line.replace(/^—\s*/,"");
+    const parts = clean.match(/[^.!?…]+[.!?…]*\s*/g) || [clean];
+    parts.forEach(p=>{
+      if(!p.trim()) return;
+      const u = new SpeechSynthesisUtterance(p.trim());
+      u.lang = "fr-FR"; u.rate = rate || S.rate;
+      const v = second ? (frVoice2 || frVoice) : frVoice;
+      if(v) u.voice = v;
+      if(second && !frVoice2) u.pitch = 0.75;
+      speechSynthesis.speak(u);
+    });
   });
 }
-const stopSpeak = ()=>{ if("speechSynthesis" in window) speechSynthesis.cancel(); };
+const stopSpeak = ()=>{ if("speechSynthesis" in window) speechSynthesis.cancel(); if(nativeAudioEl) nativeAudioEl.pause(); };
+
+/* --- Gravações de falantes nativos (Lingua Libre / Wikimedia Commons, CC BY-SA) --- */
+const AKEY = "francais.audio";
+let ACACHE = {}; try{ ACACHE = JSON.parse(localStorage.getItem(AKEY)||"{}"); }catch(e){}
+function nativeAudio(word){
+  word = word.trim();
+  if(word in ACACHE) return Promise.resolve(ACACHE[word]);
+  if(!navigator.onLine) return Promise.resolve(null);
+  const noArt = word.replace(/^(le |la |les |l'|un |une |des |se |s')/i,"");
+  const cands = [...new Set([word, noArt])];
+  const q = `intitle:"LL-Q150 (fra)" intitle:"${noArt.replace(/"/g,"")}"`;
+  const url = "https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrnamespace=6&gsrlimit=30&prop=imageinfo&iiprop=url|extmetadata&iiextmetadatafilter=Artist|LicenseShortName&gsrsearch="+encodeURIComponent(q);
+  const ctl = new AbortController(); setTimeout(()=>ctl.abort(), 6000);
+  return fetch(url,{signal:ctl.signal}).then(r=>r.json()).then(d=>{
+    const pages = Object.values((d.query||{}).pages||{});
+    const low = s => s.toLowerCase().replace(/’/g,"'");
+    let hit = null;
+    for(const c of cands){
+      hit = pages.find(p=>{ const m = p.title.match(/^File:LL-Q150 \(fra\)-.+?-(.+)\.(wav|ogg|mp3|flac)$/i); return m && low(m[1])===low(c); });
+      if(hit) break;
+    }
+    let res = null;
+    if(hit && hit.imageinfo){
+      const ii = hit.imageinfo[0], md = ii.extmetadata||{};
+      const artist = ((md.Artist||{}).value||"").replace(/<[^>]+>/g,"").trim() || hit.title.split("-")[2];
+      res = {url: ii.url, artist, lic: (md.LicenseShortName||{}).value || "CC BY-SA", page: ii.descriptionurl || ""};
+    }
+    ACACHE[word] = res; try{ localStorage.setItem(AKEY, JSON.stringify(ACACHE)); }catch(e){}
+    return res;
+  }).catch(()=>null);
+}
+// toca a palavra com voz nativa quando houver gravação; senão usa a voz do navegador
+function playWord(word, then){
+  stopSpeak();
+  return nativeAudio(word).then(res=>{
+    const attr = document.getElementById("natAttr");
+    if(res){
+      nativeAudioEl = new Audio(res.url);
+      nativeAudioEl.onended = ()=>{ if(then) speak(then); };
+      nativeAudioEl.play().catch(()=>{ speak(word + (then?". "+then:"")); });
+      if(attr) attr.innerHTML = `🎙️ Voz nativa: ${esc(res.artist)} · <a href="https://lingualibre.org" target="_blank" rel="noopener">Lingua Libre</a> (${esc(res.lic)})`;
+    } else {
+      speak(word + (then?". "+then:""));
+      if(attr) attr.textContent = "🔈 Voz sintetizada (sem gravação nativa para esta palavra)";
+    }
+  });
+}
 
 /* --- Som --- */
 let actx;
@@ -210,6 +282,7 @@ const QUESTS = {
  acc90:["Termine uma sessão com 90%+","acc90",1],
  conj:["Complete 1 sessão de conjugação","sess_conj",1],
  write:["Escreva 1 texto","write",1],
+ oral:["Faça 1 produção oral","oral",1],
 };
 function hashStr(s){ let h=0; for(const c of s) h=(h*31+c.charCodeAt(0))|0; return Math.abs(h); }
 function ensureQuests(){
@@ -218,7 +291,7 @@ function ensureQuests(){
   if(S.quests && S.quests.date === t) return S.quests;
   const keys = Object.keys(QUESTS), h = hashStr(t), ids = [];
   // 1 fácil de volume, 1 de habilidade, 1 surpresa
-  const pools = [["answers30","ok20","xp100","combo5"],["dictee","listen","read","shadow","conj","flash"],["combo10","review8","acc90","write","shadow","listen"]];
+  const pools = [["answers30","ok20","xp100","combo5"],["dictee","listen","read","shadow","conj","flash"],["combo10","review8","acc90","write","oral","listen"]];
   pools.forEach((p,i)=>{ let k = p[(h>>(i*3)) % p.length]; if(ids.includes(k)) k = p.find(x=>!ids.includes(x)); ids.push(k); });
   S.quests = {date:t, ids, done:[], chest:false}; save();
   return S.quests;

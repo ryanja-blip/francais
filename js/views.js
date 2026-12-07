@@ -7,6 +7,7 @@ const MODES = [
  {h:"#/escuta",ico:"🎧",name:"Compreensão oral",desc:"Diálogos, anúncios e entrevistas em áudio.",tags:["co"]},
  {h:"#/ditado",ico:"✏️",name:"Ditado",desc:"Ouça e escreva. Treina ouvido e ortografia.",tags:["co","pe"]},
  {h:"#/shadowing",ico:"🗣️",name:"Shadowing",desc:"Ouça e repita em voz alta; o microfone confere sua pronúncia.",tags:["co","po"]},
+ {h:"#/oral",ico:"🎤",name:"Produção oral",desc:"Tarefas de DELF, TCF e TEF: preparação, gravação e transcrição.",tags:["po"]},
  {h:"#/frases",ico:"🔀",name:"Monte a frase",desc:"Reordene as palavras, internalize a sintaxe.",tags:["pe"]},
  {h:"#/conjugacao",ico:"🔁",name:"Conjugação",desc:"Verbos essenciais em 6 tempos.",tags:["ls"]},
  {h:"#/escrita",ico:"✍️",name:"Produção escrita",desc:"Propostas DELF/DALF, TCF e TEF com cronômetro.",tags:["pe"]},
@@ -16,7 +17,7 @@ const TAGN = {co:"CO",ce:"CE",pe:"PE",po:"PO",ls:"LÍNGUA"};
 const SKILLN = {vocab:"Vocabulário",gram:"Gramática",ce:"Compreensão escrita",co:"Compreensão oral",pe:"Produção escrita",po:"Produção oral"};
 
 const SECTION = {treinar:"treinar",revisao:"treinar",vocab:"treinar",flash:"treinar",gramatica:"treinar",leitura:"treinar",escuta:"treinar",ditado:"treinar",frases:"treinar",conjugacao:"treinar",shadowing:"treinar",desafio:"treinar",metodo:"treinar",
-  exames:"exames",simulado:"exames",escrita:"exames", perfil:"perfil"};
+  exames:"exames",simulado:"exames",escrita:"exames",oral:"exames", perfil:"perfil"};
 function go(h){ if(location.hash===h) route(); else location.hash = h; }
 
 function renderTop(){
@@ -39,7 +40,7 @@ function route(){
   const sec = SECTION[path] || "home";
   document.querySelectorAll("nav.tabs a").forEach(a=>a.classList.toggle("active", a.dataset.sec===sec));
   document.body.classList.remove("focus");
-  const V = {treinar:vTrain, revisao:vReview, shadowing:vShadow, metodo:vMethod, "":vHome, vocab:vVocab, flash:vFlash, gramatica:vGram, leitura:vReading, escuta:vListening, ditado:vDictee, frases:vScramble, conjugacao:vConj, escrita:vWriting, simulado:vExam, desafio:vDaily, exames:vGuide, perfil:vProfile};
+  const V = {oral:vOral, treinar:vTrain, revisao:vReview, shadowing:vShadow, metodo:vMethod, "":vHome, vocab:vVocab, flash:vFlash, gramatica:vGram, leitura:vReading, escuta:vListening, ditado:vDictee, frases:vScramble, conjugacao:vConj, escrita:vWriting, simulado:vExam, desafio:vDaily, exames:vGuide, perfil:vProfile};
   (V[path]||vHome)(arg ? decodeURIComponent(arg) : undefined);
   renderTop(); window.scrollTo(0,0);
 }
@@ -73,12 +74,12 @@ function vHome(){
       <hr style="border:none;border-top:1px solid var(--line);margin:14px 0">
       <div class="qtitle">Mot du jour · ${S.level}</div>
       <div class="row" style="justify-content:space-between"><div><b style="font-size:1.2rem">${esc(wd[0])}</b> — ${esc(wd[1])}<br><i class="sub">${esc(wd[2])}</i></div>
-      <button class="btn ghost sm" onclick="speak(${esc(JSON.stringify(frForms(wd[0])[0]+". "+wd[2]))})">🔊</button></div>
+      <button class="btn ghost sm" aria-label="Ouvir" onclick="playWord(${esc(JSON.stringify(frForms(wd[0])[0]))}, ${esc(JSON.stringify(wd[2]))})">🔊</button></div>
     </div>
   </div>
   ${homeExtras()}
   <h2>Atalhos</h2>
-  <div class="grid shortcuts">${MODES.filter(m=>["#/revisao","#/escuta","#/leitura","#/escrita","#/shadowing","#/vocab"].includes(m.h)).map(m=>`<a class="card" href="${m.h}"><div class="ico">${m.ico}</div><h3>${m.name}</h3></a>`).join("")}
+  <div class="grid shortcuts">${MODES.filter(m=>["#/revisao","#/escuta","#/leitura","#/escrita","#/oral","#/vocab"].includes(m.h)).map(m=>`<a class="card" href="${m.h}"><div class="ico">${m.ico}</div><h3>${m.name}</h3></a>`).join("")}
     <a class="card" href="#/treinar"><div class="ico">➕</div><h3>Ver tudo</h3></a></div>
   <h2 style="margin-top:28px">Suas competências</h2>
   <div class="card skillbars">${skills}</div>
@@ -127,13 +128,14 @@ function drawFlash(){
        <div class="face back"><div class="w" style="font-size:1.6rem">${esc(w[1])}</div><div class="ex">${esc(w[2])}</div></div>
      </div>
    </div>
-   <div class="row" style="justify-content:center;margin-bottom:14px"><button class="btn ghost" onclick="speak(${esc(JSON.stringify(frForms(w[0])[0]+'. '+w[2]))})">🔊 Ouvir</button></div>
+   <div class="row" style="justify-content:center;margin-bottom:6px"><button class="btn ghost" onclick="playWord(${esc(JSON.stringify(frForms(w[0])[0]))}, ${esc(JSON.stringify(w[2]))})">🔊 Ouvir palavra + exemplo</button></div>
+   <p class="sub" id="natAttr" style="text-align:center;font-size:.8rem;margin:0 0 12px"></p>
    <div class="srs-btns ${FC.flipped?"":"hidden"}">
      <button class="btn red" onclick="rateCard(0,event)">😵 Errei<br><small>1</small></button>
      <button class="btn ghost" onclick="rateCard(1,event)">🤔 Difícil<br><small>2</small></button>
      <button class="btn green" onclick="rateCard(2,event)">😎 Fácil<br><small>3</small></button>
    </div></div>`;
-  if(!FC.flipped) setTimeout(()=>speak(frForms(w[0])[0]), 250);
+  if(!FC.flipped) setTimeout(()=>playWord(frForms(w[0])[0]), 250);
 }
 function flipCard(){ FC.flipped = !FC.flipped; drawFlash(); }
 function rateCard(g, evt){
@@ -177,7 +179,7 @@ function vReading(){
 }
 function vListening(){
   $("#view").innerHTML = `<h1>🎧 Compreensão oral</h1><p class="sub">O áudio é gerado pela voz francesa do seu navegador (melhor no Chrome, Edge ou Safari). Use 🐢 para ouvir devagar. A transcrição aparece no final.</p>
-  <div class="card" style="margin-bottom:14px"><div class="row"><span>Velocidade padrão:</span>${[0.75,0.9,1,1.1].map(r=>`<button class="btn ${S.rate===r?"":"ghost"} sm" onclick="S.rate=${r};save();vListening()">${r}×</button>`).join("")}<button class="btn ghost sm" onclick="speak('Bonjour ! Ceci est un test de la voix française.')">🔊 Testar voz</button></div>
+  <div class="card" style="margin-bottom:14px">${voicePanel()}
   ${"speechSynthesis" in window?"":"<p>⚠️ Seu navegador não tem síntese de voz.</p>"}</div>
   ${textList(true)}`;
 }
@@ -275,7 +277,7 @@ const GROUPS = [
  ["🎧 Compreensão oral (CO)","",["#/escuta","#/ditado"],"co"],
  ["📰 Compreensão escrita (CE)","",["#/leitura"],"ce"],
  ["✍️ Produção escrita (PE)","",["#/escrita","#/frases"],"pe"],
- ["🗣️ Produção oral (PO)","",["#/shadowing"],"po"],
+ ["🗣️ Produção oral (PO)","",["#/oral","#/shadowing"],"po"],
  ["🧩 Língua: vocabulário e gramática","A base de tudo, cobrada diretamente no TCF.",["#/vocab","#/gramatica","#/conjugacao"],"gram"],
 ];
 function vTrain(){
@@ -304,4 +306,15 @@ function vOnboard(step){
     <div class="choices">${[[20,"☕ Leve · ~5 min"],[50,"📘 Regular · ~15 min"],[100,"🔥 Sério · ~30 min"],[200,"🚀 Intenso · 1 h"]].map(([g,t])=>`<button class="choice ${S.goal===g?"sel":""}" onclick="S.goal=${g};S.onboarded=true;save();toast('Tudo pronto! Allez, on commence 💪');go('#/')">${t}</button>`).join("")}</div>
     <div class="actions"><button class="btn ghost" onclick="vOnboard(2)">Voltar</button></div>`;
   $("#view").innerHTML = `<div class="player"><div class="card onboard"><div class="dots">${dots}</div>${body}</div></div>`;
+}
+
+/* --- Escolha de voz --- */
+function voicePanel(){
+  const vs = frVoices().sort((a,b)=>voiceScore(b)-voiceScore(a));
+  const best = vs.length && voiceScore(vs[0])>=3;
+  return `<div class="row"><span>🔊 Voz:</span>
+    <select class="lvl-select" style="max-width:260px" onchange="S.voice=this.value||null;save();pickVoice();speak('Bonjour ! Voici ma voix.')">${vs.length?vs.map(v=>`<option value="${esc(v.name)}" ${frVoice&&v.name===frVoice.name?"selected":""}>${esc(v.name)}${voiceScore(v)>=3?" ⭐":""}</option>`).join(""):"<option>nenhuma voz francesa</option>"}</select>
+    <span>Velocidade:</span><select class="lvl-select" onchange="S.rate=+this.value;save()">${[0.75,0.9,1,1.1].map(r=>`<option value="${r}" ${S.rate===r?"selected":""}>${r}×</option>`).join("")}</select>
+    <button class="btn ghost sm" onclick="speak('— Bonjour, vous allez bien ?\n— Très bien, merci, et vous ?')">▶️ Testar diálogo</button></div>
+    <p class="sub" style="font-size:.85rem;margin:.5em 0 0">${best?"⭐ = voz neural (mais natural). Diálogos usam duas vozes diferentes.":"💡 Para vozes bem mais naturais, abra o site no <b>Microsoft Edge</b> (vozes « Natural ») ou no <b>Chrome</b> (« Google français »). No iPhone: Ajustes → Acessibilidade → Conteúdo Falado → Vozes → Francês → baixe uma voz « Premium »."} As palavras do vocabulário tocam gravações de falantes nativos do Lingua Libre quando disponíveis.</p>`;
 }

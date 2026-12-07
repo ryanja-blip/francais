@@ -185,6 +185,7 @@ function vGuide(){
   <div class="grid" style="margin-bottom:22px">
     <a class="card" href="#/simulado"><div class="ico">📊</div><h3>Simulado adaptativo</h3><p>20 questões, 30 min: estima seu nível e sua pontuação.</p></a>
     <a class="card" href="#/escrita"><div class="ico">✍️</div><h3>Produção escrita</h3><p>Propostas no formato de cada exame, com cronômetro.</p></a>
+    <a class="card" href="#/oral"><div class="ico">🎤</div><h3>Produção oral</h3><p>Preparação cronometrada, gravação da sua voz e transcrição.</p></a>
     <a class="card" href="#guia" onclick="event.preventDefault();document.getElementById('guia').scrollIntoView({behavior:'smooth'})"><div class="ico">🗺️</div><h3>Guia dos exames</h3><p>Formato, duração e estratégias.</p></a>
   </div>
   <h2 id="guia">🗺️ Guia dos exames de francês</h2>
@@ -254,8 +255,7 @@ function vProfile(){
   <div class="card"><div class="row" style="margin-bottom:12px">
     <label>🎯 Objetivo: <select class="lvl-select" onchange="S.target=this.value;save()">${["DELF / DALF","TCF","TEF (Canadá / Québec)","Aprender por prazer"].map(o=>`<option ${S.target===o?"selected":""}>${o}</option>`).join("")}</select></label>
     <label>📅 Data da prova: <input type="date" class="lvl-select" value="${S.examDate||""}" onchange="S.examDate=this.value||null;save()"></label>
-    <label>🔊 Voz: <select class="lvl-select" onchange="S.rate=+this.value;save()">${[0.75,0.9,1,1.1].map(r=>`<option value="${r}" ${S.rate===r?"selected":""}>${r}×</option>`).join("")}</select></label>
-  </div><div class="row">
+  </div><div style="margin-bottom:12px">${voicePanel()}</div><div class="row">
     <button class="btn ghost sm" onclick="S.sound=!S.sound;save();vProfile()">${S.sound?"🔊 Som ligado":"🔇 Som desligado"}</button>
     <button class="btn ghost sm" onclick="exportData()">⬇️ Exportar progresso</button>
     <label class="btn ghost sm">⬆️ Importar<input type="file" accept=".json" class="hidden" onchange="importData(this.files[0])"></label>

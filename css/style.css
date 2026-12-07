@@ -224,3 +224,5 @@ body.focus nav.tabs{display:none}
 }
 @media (max-width:360px){ .grid{grid-template-columns:1fr} }
 @media (prefers-reduced-motion: reduce){ *{animation:none!important;transition:none!important} }
+.rec-dot{animation:blink 1.2s infinite}
+@keyframes blink{50%{opacity:.35}}
