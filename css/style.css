@@ -131,7 +131,7 @@ textarea.answer{min-height:260px;font-size:1.02rem;line-height:1.6;resize:vertic
 .kpi b{display:block;font-size:1.5rem}
 
 /* Toast */
-.toasts{position:fixed;top:76px;right:14px;z-index:50;display:grid;gap:8px}
+.toasts{position:fixed;top:76px;right:14px;z-index:50;display:grid;gap:8px;pointer-events:none}
 .toast{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--or);box-shadow:var(--shadow);border-radius:12px;padding:10px 14px;max-width:300px;animation:slidein .3s}
 @keyframes slidein{from{transform:translateX(120%)}}
 .xpfloat{position:fixed;z-index:60;font-weight:900;color:var(--or);font-size:1.4rem;pointer-events:none;animation:floatup 1s forwards}
@@ -181,3 +181,46 @@ th{color:var(--muted);font-size:.8rem;text-transform:uppercase}
 .city.cur{border-color:var(--or);box-shadow:0 0 0 4px rgba(244,169,31,.25);animation:pulse 1.8s infinite}
 @keyframes pulse{50%{box-shadow:0 0 0 8px rgba(244,169,31,.08)}}
 .road{width:8px;height:3px;background:var(--line);border-radius:2px}
+/* v3: navegação, foco, acessibilidade */
+nav.tabs a span{margin-right:4px}
+.btn.white.outline{background:transparent;color:#fff;border:2px solid #fff;box-shadow:none}
+:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.choice:focus-visible,.btn:focus-visible{outline:3px solid var(--or)}
+body.fb-open main{padding-bottom:230px}
+body.focus nav.tabs{display:none}
+.shortcuts{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+.shortcuts .card{padding:14px;text-align:center}
+.shortcuts .card h3{font-size:1rem;margin:.3em 0 0}
+.group{margin-bottom:10px}
+.group h2{font-size:1.25rem;margin:1.1em 0 .6em}
+.onboard{padding:26px}
+.dots{display:flex;gap:6px;margin-bottom:12px}
+.dot{width:28px;height:6px;border-radius:6px;background:var(--line)}
+.dot.on{background:var(--bleu-2)}
+.btn.red.sm{padding:6px 12px}
+@media (max-width:640px){
+  .hide-sm{display:none!important}
+  .topbar-inner{flex-wrap:nowrap;padding:8px 12px;gap:8px}
+  .brand{font-size:1.05rem}
+  .stats{gap:6px;flex-wrap:nowrap}
+  .pill{padding:4px 8px;font-size:.85rem}
+  nav.tabs{position:fixed;bottom:0;left:0;right:0;z-index:25;background:var(--card);border-top:1px solid var(--line);justify-content:space-around;padding:4px 4px calc(4px + env(safe-area-inset-bottom));box-shadow:0 -4px 14px rgba(0,0,0,.06)}
+  nav.tabs a{display:flex;flex-direction:column;align-items:center;font-size:.72rem;padding:6px 10px;gap:2px}
+  nav.tabs a span{font-size:1.3rem;margin:0}
+  main{padding:14px 12px 96px}
+  body.fb-open main{padding-bottom:260px}
+  h1{font-size:1.45rem}
+  .prompt{font-size:1.15rem}
+  .toasts{top:auto;bottom:84px;left:12px;right:12px}
+  .toast{max-width:none}
+  .skillbar{grid-template-columns:120px 1fr 44px}
+  body.focus .toasts{top:60px;bottom:auto}
+  .grid{grid-template-columns:1fr 1fr;gap:10px}
+  .grid .card{padding:14px}
+  .grid .card .ico{font-size:1.6rem}
+  .grid .card h3{font-size:1rem}
+  .grid .card p{font-size:.83rem}
+  .hero+.grid,.kpis{grid-template-columns:1fr}
+}
+@media (max-width:360px){ .grid{grid-template-columns:1fr} }
+@media (prefers-reduced-motion: reduce){ *{animation:none!important;transition:none!important} }

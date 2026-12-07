@@ -1,0 +1,11 @@
+{
+  "name": "Français ! · DELF, DALF, TCF, TEF",
+  "short_name": "Français !",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f5f7fc",
+  "theme_color": "#1f4fd1",
+  "lang": "pt-BR",
+  "icons": [{"src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable"}]
+}

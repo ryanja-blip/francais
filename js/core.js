@@ -21,9 +21,10 @@ const DEFAULT_STATE = () => ({
   freezes:0, freezeEarned:0,
   quests:null,        // {date, ids, done:[], chest}
   qc:{date:null,c:{}},// contadores do dia para missões
+  onboarded:false, target:null, examDate:null,
 });
 let S;
-function load(){ try{ S = Object.assign(DEFAULT_STATE(), JSON.parse(localStorage.getItem(KEY)||"{}")); }catch(e){ S = DEFAULT_STATE(); } }
+function load(){ try{ S = Object.assign(DEFAULT_STATE(), JSON.parse(localStorage.getItem(KEY)||"{}")); }catch(e){ S = DEFAULT_STATE(); } if(S.xp>0 && !S.onboarded) S.onboarded = true; }
 function save(){ localStorage.setItem(KEY, JSON.stringify(S)); }
 load();
 
@@ -162,7 +163,9 @@ function xpFloat(txt, evt){
   el.style.left = (r.left + r.width/2 - 30)+"px"; el.style.top = (r.top - 10)+"px";
   document.body.appendChild(el); setTimeout(()=>el.remove(), 1000);
 }
+const REDUCED = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
 function confetti(){
+  if(REDUCED) return;
   const c = document.createElement("canvas"); c.width=innerWidth; c.height=innerHeight;
   Object.assign(c.style,{position:"fixed",inset:0,pointerEvents:"none",zIndex:70});
   document.body.appendChild(c); const x = c.getContext("2d");

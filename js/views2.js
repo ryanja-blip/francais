@@ -181,7 +181,13 @@ function startExam(){
 
 /* --- Guia dos exames --- */
 function vGuide(){
-  $("#view").innerHTML = `<h1>🗺️ Guia dos exames de francês</h1>
+  $("#view").innerHTML = `<h1>🎓 Exames</h1>
+  <div class="grid" style="margin-bottom:22px">
+    <a class="card" href="#/simulado"><div class="ico">📊</div><h3>Simulado adaptativo</h3><p>20 questões, 30 min: estima seu nível e sua pontuação.</p></a>
+    <a class="card" href="#/escrita"><div class="ico">✍️</div><h3>Produção escrita</h3><p>Propostas no formato de cada exame, com cronômetro.</p></a>
+    <a class="card" href="#guia" onclick="event.preventDefault();document.getElementById('guia').scrollIntoView({behavior:'smooth'})"><div class="ico">🗺️</div><h3>Guia dos exames</h3><p>Formato, duração e estratégias.</p></a>
+  </div>
+  <h2 id="guia">🗺️ Guia dos exames de francês</h2>
   <p class="sub">Resumo para orientar seus estudos. Durações e formatos são indicativos e mudam de tempos em tempos: confirme sempre no site oficial antes de se inscrever.</p>
   <div class="grid">
    <div class="card"><h3>🇫🇷 DELF / DALF</h3><p><b>Diplomas</b> do Ministério da Educação francês, <b>válidos para sempre</b>. Um exame por nível: DELF A1, A2, B1, B2; DALF C1, C2. Quatro competências, cada uma sobre 25 pontos. Aprovação: 50/100, com mínimo de 5/25 em cada prova.</p></div>
@@ -245,7 +251,11 @@ function vProfile(){
   <h3>Conquistas (${Object.keys(S.ach).length}/${ACH.length})</h3>
   <div class="badges">${ACH.map(([id,e,n,d])=>`<div class="badge ${S.ach[id]?"":"locked"}"><div class="e">${e}</div><b>${n}</b><small>${d}</small></div>`).join("")}</div>
   <h3>Configurações e dados</h3>
-  <div class="card"><div class="row">
+  <div class="card"><div class="row" style="margin-bottom:12px">
+    <label>🎯 Objetivo: <select class="lvl-select" onchange="S.target=this.value;save()">${["DELF / DALF","TCF","TEF (Canadá / Québec)","Aprender por prazer"].map(o=>`<option ${S.target===o?"selected":""}>${o}</option>`).join("")}</select></label>
+    <label>📅 Data da prova: <input type="date" class="lvl-select" value="${S.examDate||""}" onchange="S.examDate=this.value||null;save()"></label>
+    <label>🔊 Voz: <select class="lvl-select" onchange="S.rate=+this.value;save()">${[0.75,0.9,1,1.1].map(r=>`<option value="${r}" ${S.rate===r?"selected":""}>${r}×</option>`).join("")}</select></label>
+  </div><div class="row">
     <button class="btn ghost sm" onclick="S.sound=!S.sound;save();vProfile()">${S.sound?"🔊 Som ligado":"🔇 Som desligado"}</button>
     <button class="btn ghost sm" onclick="exportData()">⬇️ Exportar progresso</button>
     <label class="btn ghost sm">⬆️ Importar<input type="file" accept=".json" class="hidden" onchange="importData(this.files[0])"></label>

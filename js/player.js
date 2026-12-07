@@ -36,8 +36,8 @@ function renderQ(){
   let body = "";
   if(q.passage) body += `<div class="passage">${q.gloss ? glossHtml(q.passage) : esc(q.passage)}</div>${q.gloss?`<p class="sub" style="margin:-6px 0 10px;font-size:.85rem">💡 Toque nas palavras sublinhadas para ver a tradução.</p>`:""}`;
   if(q.audio) body += `<div class="audio-ctl">
-      <button class="bigplay" onclick="speak(P.q.audio)" title="Ouvir">🔊</button>
-      <button class="bigplay slow" onclick="speak(P.q.audio,0.65)" title="Ouvir devagar">🐢</button>
+      <button class="bigplay" onclick="speak(P.q.audio)" title="Ouvir" aria-label="Ouvir o áudio">🔊</button>
+      <button class="bigplay slow" onclick="speak(P.q.audio,0.65)" title="Ouvir devagar" aria-label="Ouvir devagar">🐢</button>
       <span class="sub">${q.audioHint||"Ouça quantas vezes quiser (no exame real você ouve 1–2 vezes)."}</span></div>`;
   body += `<div class="qtitle">${esc(q.title||"")}${q.lvl?` · <span class="tag">${q.lvl}</span>`:""}</div>`;
   body += `<div class="prompt">${q.promptHtml || esc(q.prompt||"")}</div>`;
@@ -61,9 +61,10 @@ function renderQ(){
     body += `<div class="tiles" id="built"></div><div class="tiles" id="pool" style="border-style:solid"></div>
       <div class="actions"><button class="btn ghost" onclick="P.q._picked=[];drawTiles()">Limpar</button><button class="btn green" onclick="answerScramble(event)">Verificar</button></div>`;
   }
+  document.body.classList.add("focus");
   $("#view").innerHTML = `<div class="player">
     <div class="phead">
-      <button class="btn ghost sm" onclick="leaveSession();go('#/')" title="Sair">✕</button>
+      <button class="btn ghost sm" id="quitBtn" onclick="askQuit()" title="Sair" aria-label="Sair da sessão">✕</button>
       <div class="progress"><div style="width:${pct}%"></div></div>
       ${P.deadline?`<span class="timer" id="ptimer"></span>`:""}
       <span class="combo" id="combo">${P.combo>=3?`🔥${P.combo} ×${mult()}`:""}</span>
@@ -75,6 +76,15 @@ function renderQ(){
   if(q.kind==="type"){ const a=$("#ans"); a.focus(); a.addEventListener("keydown",e=>{ if(e.key==="Enter"){ e.preventDefault(); e.stopPropagation(); P.answered?nextQ():answerType(false,e);} }); }
   if(q.kind==="scramble") drawTiles();
   if(q.audio && q.autoplay!==false) setTimeout(()=>speak(q.audio), 350);
+}
+function askQuit(){
+  const back = (P && P.cfg.again) || "#/";
+  if(!P || P.log.length===0){ leaveSession(); go(back==="#/desafio"?"#/":back); return; }
+  const b = $("#quitBtn");
+  if(b.dataset.armed){ leaveSession(); go(back==="#/desafio"?"#/":back); return; }
+  b.dataset.armed = 1; b.textContent = "Sair? ✕"; b.classList.add("red"); b.classList.remove("ghost");
+  toast("Toque de novo para sair. O XP já ganho fica salvo.");
+  setTimeout(()=>{ if(b.isConnected){ delete b.dataset.armed; b.textContent="✕"; b.classList.remove("red"); b.classList.add("ghost"); } }, 3000);
 }
 function insAccent(a){ const el=$("#ans"); const s=el.selectionStart; el.value = el.value.slice(0,s)+a+el.value.slice(el.selectionEnd); el.focus(); el.selectionStart=el.selectionEnd=s+a.length; }
 
@@ -160,7 +170,7 @@ function grade(score, evt, extra){
   const c = $("#combo"); if(c){ c.textContent = P.combo>=3?`🔥${P.combo} ×${mult()}`:""; if(ok && P.combo%5===0) {c.classList.remove("pop"); void c.offsetWidth; c.classList.add("pop");} }
   sfx(ok?"ok":score?"meh":"ko");
   const praise = ["Très bien !","Parfait !","Excellent !","Bravo !","Super !","Génial !","Impeccable !"];
-  const oops = ["Pas tout à fait…","Presque !","Oups !","Dommage…"];
+  const oops = ["Pas tout à fait…","Oups !","Dommage…","Pas encore…"];
   showFeedback(ok?"ok":score?"meh":"ko",
     `<b>${ok?praise[Math.floor(Math.random()*praise.length)]:score?"Presque !":oops[Math.floor(Math.random()*oops.length)]}</b>
      ${extra?`<div class="expl">${extra}</div>`:""}
@@ -171,10 +181,11 @@ function grade(score, evt, extra){
 function showFeedback(cls, html){
   const f=$("#feedback"); f.className = "feedback show "+cls;
   f.innerHTML = `<div class="inner"><div>${html}</div><button class="btn ${cls==="ko"?"red":"green"}" id="contBtn" onclick="nextQ()">Continuar ⏎</button></div>`;
+  document.body.classList.add("fb-open");
   setTimeout(()=>{ const b=$("#contBtn"); if(b && P && P.q && P.q.kind!=="type") b.focus(); }, 50);
   P.i++;
 }
-function hideFeedback(){ const f=$("#feedback"); if(f){ f.className="feedback"; f.innerHTML=""; } }
+function hideFeedback(){ document.body.classList.remove("fb-open"); const f=$("#feedback"); if(f){ f.className="feedback"; f.innerHTML=""; } }
 
 function finishSession(){
   if(!P) return;
@@ -198,6 +209,7 @@ function finishSession(){
   const emoji = acc===100?"🏆":acc>=80?"🎉":acc>=50?"💪":"📖";
   const msg = acc===100?"Sans faute ! Incroyable.":acc>=80?"Excellent travail !":acc>=50?"Bon effort, continue !":"Chaque erreur est une leçon. On recommence ?";
   const again = cfg.again || location.hash;
+  document.body.classList.remove("focus");
   $("#view").innerHTML = `<div class="player"><div class="card result">
     <div class="big">${emoji}</div><h2>${msg}</h2>
     <div class="kpis">

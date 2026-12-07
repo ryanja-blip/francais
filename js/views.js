@@ -15,27 +15,31 @@ const MODES = [
 const TAGN = {co:"CO",ce:"CE",pe:"PE",po:"PO",ls:"LÍNGUA"};
 const SKILLN = {vocab:"Vocabulário",gram:"Gramática",ce:"Compreensão escrita",co:"Compreensão oral",pe:"Produção escrita",po:"Produção oral"};
 
+const SECTION = {treinar:"treinar",revisao:"treinar",vocab:"treinar",flash:"treinar",gramatica:"treinar",leitura:"treinar",escuta:"treinar",ditado:"treinar",frases:"treinar",conjugacao:"treinar",shadowing:"treinar",desafio:"treinar",metodo:"treinar",
+  exames:"exames",simulado:"exames",escrita:"exames", perfil:"perfil"};
 function go(h){ if(location.hash===h) route(); else location.hash = h; }
 
 function renderTop(){
   const lv = playerLevel(S.xp), a = xpForLevel(lv), b = xpForLevel(lv+1);
   const st = streakAlive(), td = S.days[today()]||0;
   $("#stats").innerHTML = `
-    <span class="pill streak ${S.streak.last===today()?"hot":""}" title="Sequência de dias">🔥 ${st}</span>
-    ${S.freezes?`<span class="pill" title="Proteções de sequência: salvam sua sequência se você faltar um dia">🧊 ${S.freezes}</span>`:""}
-    <span class="pill" title="Meta diária">🎯 ${Math.min(td,S.goal)}/${S.goal}</span>
-    <span class="pill" title="${title(lv)}">⭐ Nv ${lv}</span>
+    <span class="pill streak ${S.streak.last===today()?"hot":""}" title="Sequência de dias" aria-label="Sequência de ${st} dias">🔥 ${st}</span>
+    ${S.freezes?`<span class="pill hide-sm" title="Proteções de sequência: salvam sua sequência se você faltar um dia">🧊 ${S.freezes}</span>`:""}
+    <span class="pill hide-sm" title="Meta diária">🎯 ${Math.min(td,S.goal)}/${S.goal}</span>
+    <span class="pill hide-sm" title="${title(lv)}">⭐ Nv ${lv}</span>
     <span class="pill" title="XP total">💎 ${S.xp}</span>
-    <select class="lvl-select" title="Seu nível de estudo (CECR)" onchange="S.level=this.value;save();route()">${LEVELS.map(l=>`<option ${l===S.level?"selected":""}>${l}</option>`).join("")}</select>`;
+    <select class="lvl-select" aria-label="Nível de estudo (CECR)" title="Seu nível de estudo (CECR)" onchange="S.level=this.value;save();route()">${LEVELS.map(l=>`<option ${l===S.level?"selected":""}>${l}</option>`).join("")}</select>`;
   $("#xpbar").style.width = Math.round((S.xp-a)/(b-a)*100)+"%";
 }
 
 function route(){
   if(P) leaveSession();
   const h = location.hash || "#/";
-  document.querySelectorAll("nav.tabs a").forEach(a=>a.classList.toggle("active", a.getAttribute("href")===h.split("?")[0] || (h.startsWith(a.getAttribute("href")+"/"))));
   const [path, arg] = h.slice(2).split("/");
-  const V = {revisao:vReview, shadowing:vShadow, metodo:vMethod, "":vHome, vocab:vVocab, flash:vFlash, gramatica:vGram, leitura:vReading, escuta:vListening, ditado:vDictee, frases:vScramble, conjugacao:vConj, escrita:vWriting, simulado:vExam, desafio:vDaily, exames:vGuide, perfil:vProfile};
+  const sec = SECTION[path] || "home";
+  document.querySelectorAll("nav.tabs a").forEach(a=>a.classList.toggle("active", a.dataset.sec===sec));
+  document.body.classList.remove("focus");
+  const V = {treinar:vTrain, revisao:vReview, shadowing:vShadow, metodo:vMethod, "":vHome, vocab:vVocab, flash:vFlash, gramatica:vGram, leitura:vReading, escuta:vListening, ditado:vDictee, frases:vScramble, conjugacao:vConj, escrita:vWriting, simulado:vExam, desafio:vDaily, exames:vGuide, perfil:vProfile};
   (V[path]||vHome)(arg ? decodeURIComponent(arg) : undefined);
   renderTop(); window.scrollTo(0,0);
 }
@@ -46,6 +50,7 @@ const tagsHtml = t => t.map(x=>`<span class="tag ${x}">${TAGN[x]}</span>`).join(
 
 /* --- Início --- */
 function vHome(){
+  if(!S.onboarded) return vOnboard();
   const lv = playerLevel(S.xp), td = S.days[today()]||0, pct = Math.min(100, Math.round(td/S.goal*100));
   const wl = DATA.vocab[S.level], wd = wl[Math.floor(Date.now()/864e5) % wl.length];
   const dailyDone = S.dailyBonus===today();
@@ -55,10 +60,9 @@ function vHome(){
   <div class="hero">
     <div class="card main">
       <h1>${hi} ! 👋</h1>
-      <p>Nível de estudo <b>${S.level}</b> · Jogador nível ${lv}, « ${title(lv)} ».<br>${streakAlive()?`Sequência de <b>${streakAlive()} dia(s)</b>. Não quebre a corrente!`:"Comece hoje uma nova sequência de estudos!"}</p>
+      <p>${S.target?`Objetivo: <b>${esc(S.target)}</b>${S.examDate?` · ${countdown()}`:""}<br>`:""}Nível de estudo <b>${S.level}</b> · Jogador nível ${lv}, « ${title(lv)} ».<br>${streakAlive()?`Sequência de <b>${streakAlive()} dia(s)</b>. Não quebre a corrente!`:"Comece hoje uma nova sequência de estudos!"}</p>
       <div class="row" style="margin-top:14px">
-        <button class="btn white" onclick="go('#/desafio')">${dailyDone?"🔁 Treino misto":"⚡ Desafio do dia (+30 XP bônus)"}</button>
-        <button class="btn white" style="background:transparent;color:#fff;border:2px solid #fff;box-shadow:none" onclick="go('#/simulado')">🎓 Simulado</button>
+        ${nextAction(dailyDone)}
       </div>
     </div>
     <div class="card">
@@ -73,14 +77,12 @@ function vHome(){
     </div>
   </div>
   ${homeExtras()}
-  <h2>Treinar</h2>
-  <div class="grid">${MODES.map(m=>`<a class="card" href="${m.h}"><div class="ico">${m.ico}</div><h3>${m.name}</h3><p>${m.desc}</p><div style="margin-top:8px">${tagsHtml(m.tags)}</div></a>`).join("")}
-    <a class="card" href="#/metodo"><div class="ico">🔬</div><h3>Por que funciona</h3><p>A ciência por trás de cada exercício.</p></a>
-    <a class="card" href="#/exames"><div class="ico">🗺️</div><h3>Guia dos exames</h3><p>DELF, DALF, TCF e TEF: formato, tempo e estratégias.</p></a>
-  </div>
+  <h2>Atalhos</h2>
+  <div class="grid shortcuts">${MODES.filter(m=>["#/revisao","#/escuta","#/leitura","#/escrita","#/shadowing","#/vocab"].includes(m.h)).map(m=>`<a class="card" href="${m.h}"><div class="ico">${m.ico}</div><h3>${m.name}</h3></a>`).join("")}
+    <a class="card" href="#/treinar"><div class="ico">➕</div><h3>Ver tudo</h3></a></div>
   <h2 style="margin-top:28px">Suas competências</h2>
   <div class="card skillbars">${skills}</div>
-  <p class="footer">CO = compreensão oral · CE = compreensão escrita · PE = produção escrita · PO = produção oral. Seu progresso fica salvo neste navegador (exporte em Perfil).</p>`;
+  <p class="footer"><a href="#/metodo">🔬 Por que funciona</a> · CO = compreensão oral · CE = compreensão escrita · PE = produção escrita · PO = produção oral. Seu progresso fica salvo neste navegador (exporte em Perfil).</p>`;
 }
 
 /* --- Desafio do dia --- */
@@ -116,8 +118,9 @@ function drawFlash(){
     return;
   }
   const c = FC.cards[FC.i], w = c.w;
+  document.body.classList.add("focus");
   $("#view").innerHTML = `<div class="player">
-   <div class="phead"><button class="btn ghost sm" onclick="go('#/vocab')">✕</button><div class="progress"><div style="width:${FC.i/FC.cards.length*100}%"></div></div><span class="tag">${c.lvl}</span></div>
+   <div class="phead"><button class="btn ghost sm" onclick="go('#/vocab')" aria-label="Sair">✕</button><div class="progress"><div style="width:${FC.i/FC.cards.length*100}%"></div></div><span class="tag">${c.lvl}</span></div>
    <div class="flash ${FC.flipped?"flip":""}" onclick="flipCard()">
      <div class="flash-inner">
        <div class="face"><div class="w">${esc(w[0])}</div><div class="sub" style="margin-top:12px">toque para virar · espaço</div></div>
@@ -239,4 +242,66 @@ function vShadow(){
   $("#view").innerHTML = `<h1>🗣️ Shadowing</h1><p class="sub">Técnica usada por intérpretes: ouça uma frase e repita junto, imitando ritmo, ligações (liaisons) e entonação. Melhora a compreensão oral e prepara para a produção oral dos exames. ${SR?"O microfone transcreve sua fala e compara com a frase original.":"No Chrome ou Edge o microfone corrige sua pronúncia automaticamente; aqui você se autoavalia."}</p>${lvlPicker()}
   <div class="grid"><a class="card" href="#" onclick="event.preventDefault();runSession({title:'Shadowing ${S.level}',type:'shadow',questions:shadowQuestions(S.level,6),again:'#/shadowing'})"><div class="ico">🗣️</div><h3>6 frases · ${S.level}</h3><p>Ouça → repita → compare. XP ×1,5.</p></a></div>
   <div class="card" style="margin-top:16px"><b>Como fazer bem</b><ol class="sub"><li>Ouça uma vez só prestando atenção.</li><li>Ouça de novo em 🐢 e repita junto, quase ao mesmo tempo.</li><li>Grave e compare. Repita até soar natural.</li></ol></div>`;
+}
+
+/* --- Próxima ação recomendada (evita a paralisia de escolha) --- */
+function nextAction(dailyDone){
+  const due = revDue().length + vocabDue().length;
+  const btn = (h,txt,main) => `<button class="btn ${main?"white":"white outline"}" onclick="go('${h}')">${txt}</button>`;
+  const weak = weakestSkill();
+  let main;
+  if(!dailyDone) main = btn("#/desafio","⚡ Desafio do dia (+30 XP)",1);
+  else if(due >= 5) main = btn("#/revisao",`📌 Revisar ${due} itens`,1);
+  else if(weak) main = btn(weak.h, `${weak.ico} Reforçar: ${weak.name}`,1);
+  else main = btn("#/treinar","🎯 Escolher um treino",1);
+  const second = dailyDone ? btn("#/simulado","🎓 Simulado") : due ? btn("#/revisao",`📌 Revisão (${due})`) : btn("#/simulado","🎓 Simulado");
+  return main + second;
+}
+const SKILL_MODE = {vocab:"#/vocab",gram:"#/gramatica",ce:"#/leitura",co:"#/escuta",pe:"#/escrita",po:"#/shadowing"};
+function weakestSkill(){
+  let w=null, wp=2;
+  for(const k of Object.keys(SKILL_MODE)){ const s=S.skills[k]; const p = s && s.total>=5 ? s.ok/s.total : null; if(p!==null && p<wp && p<0.75){ wp=p; w=k; } }
+  if(!w) return null;
+  const m = MODES.find(x=>x.h===SKILL_MODE[w]); return m;
+}
+function countdown(){
+  const d = dayDiff(today(), S.examDate);
+  return d>0 ? `faltam <b>${d}</b> dias` : d===0 ? "<b>é hoje! Bonne chance !</b>" : "data passada";
+}
+
+/* --- Treinar: hub organizado pelas competências dos exames --- */
+const GROUPS = [
+ ["📌 Revisar e aquecer","Comece por aqui: revisão espaçada e desafio misto.",["#/revisao","#/desafio"]],
+ ["🎧 Compreensão oral (CO)","",["#/escuta","#/ditado"],"co"],
+ ["📰 Compreensão escrita (CE)","",["#/leitura"],"ce"],
+ ["✍️ Produção escrita (PE)","",["#/escrita","#/frases"],"pe"],
+ ["🗣️ Produção oral (PO)","",["#/shadowing"],"po"],
+ ["🧩 Língua: vocabulário e gramática","A base de tudo, cobrada diretamente no TCF.",["#/vocab","#/gramatica","#/conjugacao"],"gram"],
+];
+function vTrain(){
+  const all = [...MODES, {h:"#/desafio",ico:"⚡",name:"Desafio do dia",desc:"Tudo misturado, com bônus de XP uma vez por dia.",tags:[]}];
+  const weak = weakestSkill();
+  $("#view").innerHTML = `<h1>🎯 Treinar</h1><p class="sub">Organizado pelas competências avaliadas no DELF/DALF, TCF e TEF. Nível atual: <b>${S.level}</b> (mude no topo).</p>
+  ${GROUPS.map(([t,d,hs,sk])=>{ const s = sk && S.skills[sk]; const p = s && s.total ? Math.round(s.ok/s.total*100) : null;
+    return `<section class="group"><div class="row" style="justify-content:space-between;align-items:baseline"><h2>${t}</h2>${p!==null?`<span class="sub">${p}% de acertos · ${s.total} respostas</span>`:""}</div>${d?`<p class="sub" style="margin-top:-8px">${d}</p>`:""}
+    <div class="grid">${hs.map(h=>{ const m = all.find(x=>x.h===h); return `<a class="card" href="${h}">${weak && weak.h===h?`<span class="tag" style="float:right;color:var(--rouge)">recomendado</span>`:""}<div class="ico">${m.ico}</div><h3>${m.name}</h3><p>${m.desc}</p></a>`; }).join("")}</div></section>`; }).join("")}
+  <p class="footer"><a href="#/metodo">🔬 Por que esses exercícios funcionam</a></p>`;
+}
+
+/* --- Boas-vindas (primeira visita) --- */
+function vOnboard(step){
+  step = step||1;
+  const dots = [1,2,3].map(i=>`<span class="dot ${i<=step?"on":""}"></span>`).join("");
+  let body = "";
+  if(step===1) body = `<h1>Bienvenue ! 🥐</h1><p>Vamos personalizar seus estudos em 3 passos rápidos.</p><h3>Qual é o seu objetivo?</h3>
+    <div class="choices">${["DELF / DALF","TCF","TEF (Canadá / Québec)","Aprender por prazer"].map(o=>`<button class="choice" onclick="S.target=${esc(JSON.stringify(o))};save();vOnboard(2)">${o}</button>`).join("")}</div>`;
+  if(step===2) body = `<h3>Qual é o seu nível hoje?</h3><p class="sub">Se não souber, escolha um palpite: o simulado adaptativo ajusta depois.</p>
+    <div class="levelpick">${LEVELS.map(l=>`<button class="${l===S.level?"on":""}" onclick="S.level='${l}';save();vOnboard(2)">${l}</button>`).join("")}</div>
+    <p class="sub">A1–A2: iniciante · B1–B2: independente · C1–C2: avançado</p>
+    <label class="sub">Data da prova (opcional): <input type="date" class="answer" style="font-size:1rem;padding:8px;max-width:220px" value="${S.examDate||""}" onchange="S.examDate=this.value||null;save()"></label>
+    <div class="actions"><button class="btn ghost" onclick="vOnboard(1)">Voltar</button><button class="btn" onclick="vOnboard(3)">Continuar</button></div>`;
+  if(step===3) body = `<h3>Quanto tempo por dia?</h3>
+    <div class="choices">${[[20,"☕ Leve · ~5 min"],[50,"📘 Regular · ~15 min"],[100,"🔥 Sério · ~30 min"],[200,"🚀 Intenso · 1 h"]].map(([g,t])=>`<button class="choice ${S.goal===g?"sel":""}" onclick="S.goal=${g};S.onboarded=true;save();toast('Tudo pronto! Allez, on commence 💪');go('#/')">${t}</button>`).join("")}</div>
+    <div class="actions"><button class="btn ghost" onclick="vOnboard(2)">Voltar</button></div>`;
+  $("#view").innerHTML = `<div class="player"><div class="card onboard"><div class="dots">${dots}</div>${body}</div></div>`;
 }

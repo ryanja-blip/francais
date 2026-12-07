@@ -8,6 +8,9 @@
 <meta name="theme-color" content="#1f4fd1">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🥐</text></svg>">
 <link rel="stylesheet" href="css/style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon.svg">
+<meta name="apple-mobile-web-app-capable" content="yes">
 </head>
 <body>
 <header class="topbar">
@@ -15,27 +18,16 @@
     <a class="brand" href="#/"><span class="flag"><i></i><i></i><i></i></span> Français !</a>
     <div class="stats" id="stats"></div>
   </div>
-  <nav class="tabs">
-    <a href="#/">Início</a>
-    <a href="#/revisao">Revisão</a>
-    <a href="#/vocab">Vocabulário</a>
-    <a href="#/gramatica">Gramática</a>
-    <a href="#/leitura">Leitura</a>
-    <a href="#/escuta">Escuta</a>
-    <a href="#/ditado">Ditado</a>
-    <a href="#/shadowing">Shadowing</a>
-    <a href="#/frases">Frases</a>
-    <a href="#/conjugacao">Conjugação</a>
-    <a href="#/escrita">Escrita</a>
-    <a href="#/simulado">Simulado</a>
-    <a href="#/exames">Exames</a>
-    <a href="#/metodo">Método</a>
-    <a href="#/perfil">Perfil</a>
+  <nav class="tabs" aria-label="Seções">
+    <a href="#/" data-sec="home"><span>🏠</span> Início</a>
+    <a href="#/treinar" data-sec="treinar"><span>🎯</span> Treinar</a>
+    <a href="#/exames" data-sec="exames"><span>🎓</span> Exames</a>
+    <a href="#/perfil" data-sec="perfil"><span>📊</span> Progresso</a>
   </nav>
   <div class="xpbar"><div id="xpbar"></div></div>
 </header>
 <main id="view"></main>
-<div class="feedback" id="feedback"></div>
+<div class="feedback" id="feedback" role="status" aria-live="polite"></div>
 <div class="toasts" id="toasts"></div>
 
 <script src="js/data/vocab.js"></script>
@@ -48,6 +40,6 @@
 <script src="js/builders.js"></script>
 <script src="js/views.js"></script>
 <script src="js/views2.js"></script>
-<script>route();</script>
+<script>route(); if("serviceWorker" in navigator && location.protocol==="https:") navigator.serviceWorker.register("sw.js");</script>
 </body>
 </html>
