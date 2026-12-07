@@ -1,0 +1,180 @@
+/* ===== Player genérico de exercícios ===== */
+const ACCENTS = ["é","è","ê","à","â","ç","ù","û","ô","î","ï","ë","œ","«","»"];
+let P = null; // sessão atual
+
+function runSession(cfg){
+  // cfg: {title, type, questions | (count+next), xpMult, timer, onFinish, transcript}
+  stopSpeak();
+  P = {cfg, i:0, combo:0, maxCombo:0, ok:0, xp:0, log:[], q:null, answered:false, start:Date.now(),
+       total: cfg.questions ? cfg.questions.length : cfg.count};
+  if(cfg.timer){ P.deadline = Date.now()+cfg.timer*1000; P.tick = setInterval(tickTimer, 500); }
+  nextQ();
+}
+function tickTimer(){
+  if(!P || !P.deadline) return;
+  const left = Math.max(0, Math.round((P.deadline-Date.now())/1000));
+  const el = $("#ptimer"); if(el){ el.textContent = `⏱ ${Math.floor(left/60)}:${String(left%60).padStart(2,"0")}`; el.classList.toggle("low", left<60); }
+  if(left<=0){ toast("⏰ Tempo esgotado!"); finishSession(); }
+}
+function leaveSession(){ if(P && P.tick) clearInterval(P.tick); P=null; stopSpeak(); hideFeedback(); }
+
+function nextQ(){
+  hideFeedback();
+  if(P.i >= P.total){ finishSession(); return; }
+  P.q = P.cfg.questions ? P.cfg.questions[P.i] : P.cfg.next(P);
+  P.answered = false;
+  if(P.q.kind==="mcq" && !P.q._shuffled){
+    const idx = shuffle(P.q.options.map((_,k)=>k));
+    P.q.options = idx.map(k=>P.q.options[k]); P.q.answer = idx.indexOf(P.q.answer); P.q._shuffled = true;
+  }
+  renderQ();
+}
+function mult(){ return Math.min(3, 1 + 0.5*Math.floor(P.combo/5)); }
+
+function renderQ(){
+  const q = P.q, pct = Math.round(P.i/P.total*100);
+  let body = "";
+  if(q.passage) body += `<div class="passage">${q.passageHtml ? q.passage : esc(q.passage)}</div>`;
+  if(q.audio) body += `<div class="audio-ctl">
+      <button class="bigplay" onclick="speak(P.q.audio)" title="Ouvir">🔊</button>
+      <button class="bigplay slow" onclick="speak(P.q.audio,0.65)" title="Ouvir devagar">🐢</button>
+      <span class="sub">${q.audioHint||"Ouça quantas vezes quiser (no exame real você ouve 1–2 vezes)."}</span></div>`;
+  body += `<div class="qtitle">${esc(q.title||"")}${q.lvl?` · <span class="tag">${q.lvl}</span>`:""}</div>`;
+  body += `<div class="prompt">${q.promptHtml || esc(q.prompt||"")}</div>`;
+
+  if(q.kind==="mcq"){
+    body += `<div class="choices">${q.options.map((o,k)=>`<button class="choice" data-k="${k}" onclick="answerMCQ(${k},event)"><kbd>${k+1}</kbd>${esc(o)}</button>`).join("")}</div>`;
+  } else if(q.kind==="type"){
+    body += `<input class="answer" id="ans" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${esc(q.placeholder||"Digite em francês…")}">
+      <div class="accents">${ACCENTS.map(a=>`<button onclick="insAccent('${a}')">${a}</button>`).join("")}</div>
+      <div class="actions"><button class="btn ghost" onclick="answerType(true,event)">Não sei</button><button class="btn green" onclick="answerType(false,event)">Verificar</button></div>`;
+  } else if(q.kind==="scramble"){
+    q._picked = q._picked || [];
+    body += `<div class="tiles" id="built"></div><div class="tiles" id="pool" style="border-style:solid"></div>
+      <div class="actions"><button class="btn ghost" onclick="P.q._picked=[];drawTiles()">Limpar</button><button class="btn green" onclick="answerScramble(event)">Verificar</button></div>`;
+  }
+  $("#view").innerHTML = `<div class="player">
+    <div class="phead">
+      <button class="btn ghost sm" onclick="leaveSession();go('#/')" title="Sair">✕</button>
+      <div class="progress"><div style="width:${pct}%"></div></div>
+      ${P.deadline?`<span class="timer" id="ptimer"></span>`:""}
+      <span class="combo" id="combo">${P.combo>=3?`🔥${P.combo} ×${mult()}`:""}</span>
+    </div>
+    <div class="card">${body}</div>
+    <p class="sub" style="text-align:center;margin-top:12px">${P.i+1} / ${P.total} · ${esc(P.cfg.title)}</p>
+  </div>`;
+  if(P.deadline) tickTimer();
+  if(q.kind==="type"){ const a=$("#ans"); a.focus(); a.addEventListener("keydown",e=>{ if(e.key==="Enter"){ e.preventDefault(); e.stopPropagation(); P.answered?nextQ():answerType(false,e);} }); }
+  if(q.kind==="scramble") drawTiles();
+  if(q.audio && q.autoplay!==false) setTimeout(()=>speak(q.audio), 350);
+}
+function insAccent(a){ const el=$("#ans"); const s=el.selectionStart; el.value = el.value.slice(0,s)+a+el.value.slice(el.selectionEnd); el.focus(); el.selectionStart=el.selectionEnd=s+a.length; }
+
+function drawTiles(){
+  const q=P.q;
+  if(!q._order) q._order = shuffle(q.words.map((_,k)=>k));
+  $("#built").innerHTML = q._picked.map((k,pos)=>`<button class="tile" onclick="P.answered||(P.q._picked.splice(${pos},1),drawTiles())">${esc(q.words[k])}</button>`).join("") || `<span class="sub">Toque nas palavras abaixo na ordem certa…</span>`;
+  $("#pool").innerHTML = q._order.map(k=>`<button class="tile ${q._picked.includes(k)?"used":""}" onclick="P.answered||(P.q._picked.push(${k}),drawTiles())">${esc(q.words[k])}</button>`).join("");
+}
+
+/* --- respostas --- */
+function answerMCQ(k, evt){
+  if(P.answered) return;
+  const q=P.q, ok = k===q.answer;
+  document.querySelectorAll(".choice").forEach((b,j)=>{ b.disabled=true; if(j===q.answer) b.classList.add("ok"); else if(j===k) b.classList.add("ko"); });
+  grade(ok?1:0, evt, ok?"":`Resposta: <b>${esc(q.options[q.answer])}</b>`);
+}
+function answerType(giveUp, evt){
+  if(P.answered) return;
+  const q=P.q, val = giveUp ? "" : $("#ans").value;
+  if(!giveUp && !val.trim()){ $("#ans").focus(); return; }
+  $("#ans").disabled = true;
+  const answers = q.answers.map(a=>a);
+  const matchExact = a => q.match ? q.match(val, a, false) : norm(val)===norm(a);
+  const matchLoose = a => q.match ? q.match(val, a, true) : strip(norm(val))===strip(norm(a));
+  let score = 0;
+  if(answers.some(matchExact)) score = 1;
+  else if(answers.some(matchLoose)) score = .5;
+  let extra = `Resposta: <b>${esc(answers[0])}</b>`;
+  if(q.diff && val.trim()) extra = `<div class="diff">${wordDiff(answers[0], val)}</div>`;
+  if(score===.5) extra = `Quase! Cuidado com os acentos: <b>${esc(answers[0])}</b>`;
+  grade(score, evt, score===1 && !q.diff ? "" : extra);
+}
+function answerScramble(evt){
+  if(P.answered) return;
+  const q=P.q, got = q._picked.map(k=>q.words[k]).join(" ");
+  if(q._picked.length < q.words.length){ toast("Use todas as palavras 😉"); return; }
+  const ok = norm(got)===norm(q.answer);
+  grade(ok?1:0, evt, ok?"":`Ordem correta: <b>${esc(q.answer)}</b>`);
+}
+
+function grade(score, evt, extra){
+  const q=P.q; P.answered = true;
+  const ok = score===1;
+  recordSkill(q.skill||P.cfg.type, score>0);
+  P.log.push({q, score});
+  if(q.onGrade) q.onGrade(score);
+  if(ok){ P.combo++; P.ok++; P.maxCombo=Math.max(P.maxCombo,P.combo); S.bestCombo=Math.max(S.bestCombo,P.combo); }
+  else if(score===0) P.combo = 0;
+  else P.ok += .5;
+  const gained = score * 10 * (ok?mult():1) * (P.cfg.xpMult||1) * (q.xpMult||1);
+  P.xp += gained; addXP(gained, evt);
+  const c = $("#combo"); if(c){ c.textContent = P.combo>=3?`🔥${P.combo} ×${mult()}`:""; if(ok && P.combo%5===0) {c.classList.remove("pop"); void c.offsetWidth; c.classList.add("pop");} }
+  sfx(ok?"ok":score?"meh":"ko");
+  const praise = ["Très bien !","Parfait !","Excellent !","Bravo !","Super !","Génial !","Impeccable !"];
+  const oops = ["Pas tout à fait…","Presque !","Oups !","Dommage…"];
+  showFeedback(ok?"ok":score?"meh":"ko",
+    `<b>${ok?praise[Math.floor(Math.random()*praise.length)]:score?"Presque !":oops[Math.floor(Math.random()*oops.length)]}</b>
+     ${extra?`<div class="expl">${extra}</div>`:""}
+     ${q.expl?`<div class="expl">💡 ${esc(q.expl)}</div>`:""}
+     ${q.after?`<div class="expl">${q.after}</div>`:""}`);
+}
+function showFeedback(cls, html){
+  const f=$("#feedback"); f.className = "feedback show "+cls;
+  f.innerHTML = `<div class="inner"><div>${html}</div><button class="btn ${cls==="ko"?"red":"green"}" id="contBtn" onclick="nextQ()">Continuar ⏎</button></div>`;
+  setTimeout(()=>{ const b=$("#contBtn"); if(b && P && P.q && P.q.kind!=="type") b.focus(); }, 50);
+  P.i++;
+}
+function hideFeedback(){ const f=$("#feedback"); if(f){ f.className="feedback"; f.innerHTML=""; } }
+
+function finishSession(){
+  if(!P) return;
+  if(P.tick) clearInterval(P.tick);
+  hideFeedback(); stopSpeak();
+  const done = P.log.length, acc = done ? Math.round(P.ok/done*100) : 0;
+  const cfg = P.cfg;
+  S.sessions++; S.types[cfg.type]=1;
+  let bonus = 0;
+  if(done>=5 && P.ok===done){ S.perfect++; bonus = 20; }
+  if(cfg.daily && S.dailyBonus!==today()){ S.dailyBonus = today(); bonus += 30; }
+  if(bonus) addXP(bonus);
+  save(); checkAch();
+  if(acc>=80) confetti();
+  const wrong = P.log.filter(l=>l.score<1);
+  const extra = cfg.onFinish ? cfg.onFinish(P) : "";
+  const total = Math.round(P.xp+bonus);
+  const emoji = acc===100?"🏆":acc>=80?"🎉":acc>=50?"💪":"📖";
+  const msg = acc===100?"Sans faute ! Incroyable.":acc>=80?"Excellent travail !":acc>=50?"Bon effort, continue !":"Chaque erreur est une leçon. On recommence ?";
+  const again = cfg.again || location.hash;
+  $("#view").innerHTML = `<div class="player"><div class="card result">
+    <div class="big">${emoji}</div><h2>${msg}</h2>
+    <div class="kpis">
+      <div class="kpi"><b>${acc}%</b>acertos</div>
+      <div class="kpi"><b>+${total}</b>XP${bonus?` <small>(bônus ${bonus})</small>`:""}</div>
+      <div class="kpi"><b>${P.maxCombo}</b>melhor combo</div>
+    </div>
+    ${extra||""}
+    ${wrong.length?`<details ${wrong.length<=4?"open":""} style="text-align:left"><summary>Revisar erros (${wrong.length})</summary><table>${wrong.map(w=>`<tr><td>${w.q.reviewHtml || esc(w.q.prompt||w.q.title||"")}</td><td><b>${esc(w.q.kind==="mcq"?w.q.options[w.q.answer]:w.q.kind==="scramble"?w.q.answer:w.q.answers[0])}</b></td></tr>`).join("")}</table></details>`:""}
+    ${cfg.transcript?`<details style="text-align:left"><summary>Ver transcrição</summary><div class="passage">${esc(cfg.transcript)}</div></details>`:""}
+    <div class="actions" style="justify-content:center"><button class="btn ghost" onclick="go('#/')">Início</button><button class="btn" onclick="go('${again}')">De novo ↻</button></div>
+  </div></div>`;
+  P = null;
+}
+
+// teclado: 1–4 para opções, Enter para continuar
+document.addEventListener("keydown", e=>{
+  if(!P) return;
+  if(e.target.tagName==="INPUT" || e.target.tagName==="TEXTAREA") return;
+  if(P.answered && (e.key==="Enter"||e.key===" ")){ e.preventDefault(); nextQ(); return; }
+  if(!P.answered && P.q && P.q.kind==="mcq" && /^[1-6]$/.test(e.key)){ const k=+e.key-1; if(k<P.q.options.length) answerMCQ(k, {target:document.querySelectorAll(".choice")[k]}); }
+});
