@@ -255,7 +255,8 @@ function vProfile(){
   <div class="card"><div class="row" style="margin-bottom:12px">
     <label>🎯 Objetivo: <select class="lvl-select" onchange="S.target=this.value;save()">${["DELF / DALF","TCF","TEF (Canadá / Québec)","Aprender por prazer"].map(o=>`<option ${S.target===o?"selected":""}>${o}</option>`).join("")}</select></label>
     <label>📅 Data da prova: <input type="date" class="lvl-select" value="${S.examDate||""}" onchange="S.examDate=this.value||null;save()"></label>
-  </div><div style="margin-bottom:12px">${voicePanel()}</div><div class="row">
+  </div><div style="margin-bottom:12px">${voicePanel()}</div>
+  <details style="margin-bottom:12px"><summary>🔧 Diagnóstico de áudio</summary>${audioDiag()}</details><div class="row">
     <button class="btn ghost sm" onclick="S.sound=!S.sound;save();vProfile()">${S.sound?"🔊 Som ligado":"🔇 Som desligado"}</button>
     <button class="btn ghost sm" onclick="exportData()">⬇️ Exportar progresso</button>
     <label class="btn ghost sm">⬆️ Importar<input type="file" accept=".json" class="hidden" onchange="importData(this.files[0])"></label>
@@ -291,4 +292,33 @@ function vMethod(){
    <li><b>Um insumo</b> (10 min): uma escuta ou uma leitura do seu nível, depois 3 frases de shadowing.</li>
    <li><b>Uma produção</b> 2–3× por semana: um texto do seu exame-alvo, com correção pelo Claude.</li>
    <li><b>Simulado</b> a cada 2 semanas para recalibrar o nível.</li></ol></div>`;
+}
+
+function audioDiag(){
+  const vs = frVoices(), ok = b => b ? "✅" : "❌";
+  return `<table style="margin:8px 0">
+   <tr><td>Síntese de voz</td><td>${ok("speechSynthesis" in window)}</td></tr>
+   <tr><td>Vozes francesas no aparelho</td><td>${vs.length ? "✅ "+vs.length+" ("+esc(vs.slice(0,3).map(v=>v.name).join(", "))+")" : "❌ nenhuma: instale uma voz francesa"}</td></tr>
+   <tr><td>Reconhecimento de voz (transcrição)</td><td>${ok(!!SR)}</td></tr>
+   <tr><td>Gravação de áudio</td><td>${ok(!!(navigator.mediaDevices && window.MediaRecorder))}</td></tr>
+   <tr><td>Aparelho</td><td class="sub" style="font-size:.8rem">${esc(navigator.userAgent.slice(0,120))}</td></tr></table>
+   <div class="row"><button class="btn ghost sm" onclick="speak('Bonjour ! Si vous m\\'entendez, la voix fonctionne.');diagOut('▶️ Tocando a voz sintetizada…')">🔊 Testar voz</button>
+   <button class="btn ghost sm" onclick="diagNative()">🎙️ Testar voz nativa</button>
+   <button class="btn ghost sm" onclick="diagMic()">🎤 Testar microfone</button></div>
+   <p id="diagOut" class="sub" style="margin-top:8px"></p>`;
+}
+function diagOut(t){ const el=$("#diagOut"); if(el) el.innerHTML = t; }
+function diagNative(){
+  const r = ACACHE["bonjour"];
+  if(r){ playNative(r,"bonjour"); diagOut("▶️ Tocando gravação nativa de « bonjour » ("+esc(r.artist)+")."); return; }
+  diagOut("Buscando gravação no Lingua Libre…");
+  nativeAudio("bonjour").then(x=>diagOut(x ? "✅ Gravação encontrada. Toque em « Testar voz nativa » de novo para ouvir." : "❌ Não consegui acessar o Lingua Libre (Wikimedia) a partir deste aparelho/rede."));
+}
+function diagMic(){
+  if(!SR){ diagOut("❌ Este navegador não tem reconhecimento de voz. Use o Chrome (Android) ou o Safari (iPhone, com Ditado ativado)."); return; }
+  const r = new SR(); r.lang = "fr-FR";
+  diagOut("🎤 Diga « bonjour »…");
+  r.onresult = e => diagOut("✅ Entendi: « "+esc(e.results[0][0].transcript)+" »");
+  r.onerror = e => diagOut("❌ "+micError(e.error)+" <span class='sub'>(erro: "+esc(e.error)+")</span>");
+  try{ r.start(); }catch(e){ diagOut("❌ "+esc(e.message)); }
 }

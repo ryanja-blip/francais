@@ -75,7 +75,8 @@ function renderQ(){
   if(P.deadline) tickTimer();
   if(q.kind==="type"){ const a=$("#ans"); a.focus(); a.addEventListener("keydown",e=>{ if(e.key==="Enter"){ e.preventDefault(); e.stopPropagation(); P.answered?nextQ():answerType(false,e);} }); }
   if(q.kind==="scramble") drawTiles();
-  if(q.audio && q.autoplay!==false) setTimeout(playQ, 350);
+  if(q.audioWord) nativeAudio(q.audio);
+  if(q.audio && q.autoplay!==false && audioUnlocked) setTimeout(playQ, 350);
 }
 function askQuit(){
   const back = (P && P.cfg.again) || "#/";
@@ -141,9 +142,17 @@ function startMic(evt){
     const sc = bs>=0.85 ? 1 : bs>=0.6 ? .5 : 0;
     grade(sc, {target:btn}, `Entendi: « ${esc(best)} » · <b>${Math.round(bs*100)}%</b> de correspondência<div class="diff">${wordDiff(P.q.answers[0], best)}</div>`);
   };
-  recog.onerror = e => { btn.disabled=false; btn.textContent="🎙️ Tentar de novo"; st.textContent = e.error==="not-allowed" ? "Permita o uso do microfone no navegador, ou use a autoavaliação abaixo." : "Não ouvi bem. Tente de novo, mais perto do microfone."; };
+  recog.onerror = e => { btn.disabled=false; btn.textContent="🎙️ Tentar de novo"; st.textContent = micError(e.error); };
   recog.onend = () => { if(!P || !P.answered){ btn.disabled=false; if(btn.textContent.startsWith("🔴")) btn.textContent="🎙️ Gravar minha voz"; } };
   recog.start();
+}
+function micError(err){
+  const ios = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+  if(err==="not-allowed"||err==="service-not-allowed") return ios ? "O iPhone bloqueou o reconhecimento de voz. Ative em Ajustes → Geral → Teclado → Ativar Ditado, permita o microfone para o site, ou use a autoavaliação abaixo." : "Permita o uso do microfone para este site (ícone de cadeado na barra de endereço) ou use a autoavaliação abaixo.";
+  if(err==="audio-capture") return "O microfone está ocupado ou indisponível. Feche outros apps que usam o microfone e tente de novo.";
+  if(err==="network") return "O reconhecimento de voz precisa de internet. Verifique a conexão.";
+  if(err==="no-speech") return "Não ouvi nada. Fale logo depois de tocar no botão, perto do microfone.";
+  return "Não consegui reconhecer. Tente de novo ou use a autoavaliação abaixo.";
 }
 function selfRate(sc, evt){ if(P.answered) return; try{ recog && recog.abort(); }catch(e){} grade(sc, evt, sc<1?`Ouça de novo e repita mais vezes: o shadowing funciona pela repetição.`:""); }
 function answerScramble(evt){

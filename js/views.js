@@ -135,7 +135,9 @@ function drawFlash(){
      <button class="btn ghost" onclick="rateCard(1,event)">🤔 Difícil<br><small>2</small></button>
      <button class="btn green" onclick="rateCard(2,event)">😎 Fácil<br><small>3</small></button>
    </div></div>`;
-  if(!FC.flipped) setTimeout(()=>playWord(frForms(w[0])[0]), 250);
+  const nxt = FC.cards[FC.i+1]; if(nxt) nativeAudio(frForms(nxt.w[0])[0]);
+  nativeAudio(frForms(w[0])[0]);
+  if(!FC.flipped && audioUnlocked) setTimeout(()=>playWord(frForms(w[0])[0]), 250);
 }
 function flipCard(){ FC.flipped = !FC.flipped; drawFlash(); }
 function rateCard(g, evt){

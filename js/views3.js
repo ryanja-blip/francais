@@ -35,7 +35,8 @@ function drawOral(){
   if(stage==="ready") body = `<div class="card" style="margin-top:12px;text-align:center">
      <p>${t.prep?`Preparação: <b>${fmtT(t.prep)}</b> · `:""}Fala: <b>${fmtT(t.talk)}</b></p>
      <div class="actions" style="justify-content:center">${t.prep?`<button class="btn" onclick="oralPrep()">⏱ Começar a preparação</button>`:""}<button class="btn red" onclick="oralTalk()">🎙️ ${t.prep?"Pular e falar agora":"Começar a falar"}</button></div>
-     <p class="sub" style="font-size:.85rem">O navegador vai pedir permissão para usar o microfone. A gravação fica só no seu aparelho.</p></div>`;
+     <p class="sub" style="font-size:.85rem">O navegador vai pedir permissão para usar o microfone. A gravação fica só no seu aparelho.</p>
+     ${MOBILE && SR?`<label class="check" style="justify-content:center"><input type="checkbox" ${S.oralRecord?"checked":""} onchange="S.oralRecord=this.checked;save()">Gravar o áudio em vez de transcrever (no celular não dá para fazer os dois ao mesmo tempo)</label>`:""}</div>`;
   if(stage==="prep") body = `<div class="card" style="margin-top:12px"><div class="row" style="justify-content:space-between"><b>📝 Preparação</b><span class="timer" id="otimer"></span></div>
      <textarea class="answer" id="onotes" style="min-height:160px;margin-top:10px" placeholder="Anote palavras-chave e o plano (no exame você pode usar rascunho)…">${esc(OR.notes||"")}</textarea>
      <div class="actions"><button class="btn red" onclick="OR.notes=$('#onotes').value;oralTalk()">🎙️ Estou pronto, começar a falar</button></div></div>`;
@@ -59,11 +60,13 @@ function oralPrep(){ OR.stage="prep"; drawOral(); tickOral(OR.t.prep, ()=>{ toas
 async function oralTalk(){
   stopSpeak(); OR.stage="talk"; OR.final=""; OR.interim=""; drawOral(); sfx("ok");
   tickOral(OR.t.talk, ()=>{ toast("⏰ Tempo previsto atingido. Conclua sua ideia e termine."); });
-  // gravação
-  try{
+  // gravação (no celular, gravar e transcrever ao mesmo tempo disputa o microfone: lá priorizamos a transcrição)
+  OR.recordOnly = !SR; OR.transcribeOnly = SR && MOBILE && !S.oralRecord;
+  if(!OR.transcribeOnly) try{
     const stream = await navigator.mediaDevices.getUserMedia({audio:true});
     OR.stream = stream; OR.chunks = [];
-    OR.rec = new MediaRecorder(stream);
+    const mt = ["audio/mp4","audio/webm;codecs=opus","audio/webm"].find(t=>window.MediaRecorder && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t));
+    OR.rec = mt ? new MediaRecorder(stream,{mimeType:mt}) : new MediaRecorder(stream);
     OR.rec.ondataavailable = e => { if(e.data.size) OR.chunks.push(e.data); };
     OR.rec.onstop = () => { OR.audioUrl = URL.createObjectURL(new Blob(OR.chunks, {type: OR.rec.mimeType || "audio/webm"})); stream.getTracks().forEach(x=>x.stop()); if(OR.stage==="done") drawOral(); };
     OR.rec.start();
@@ -73,7 +76,7 @@ async function oralTalk(){
     const r = new SR(); r.lang="fr-FR"; r.continuous=true; r.interimResults=true;
     r.onresult = e => { let interim=""; for(let k=e.resultIndex;k<e.results.length;k++){ const tr=e.results[k][0].transcript; if(e.results[k].isFinal) OR.final += tr.trim()+" "; else interim += tr; } OR.interim = interim; updLive(); };
     r.onend = () => { if(OR && OR.stage==="talk"){ try{ r.start(); }catch(e){} } };
-    r.onerror = e => { if(e.error==="not-allowed") toast("Permita o microfone para ver a transcrição."); };
+    r.onerror = e => { if(e.error==="no-speech"||e.error==="aborted") return; const el=$("#olive"); if(el) el.innerHTML = `<span class="sub">⚠️ ${micError(e.error)}</span>`; };
     OR.recog = r; try{ r.start(); }catch(e){}
   }
 }
@@ -103,7 +106,7 @@ function oralResult(){
   if(st.fill >= 5) tips.push(`🤔 ${st.fill} hesitações (« euh », « ben », « du coup »…). Prefira pausas curtas e silenciosas.`);
   return `<div class="card" style="margin-top:12px">
     <h3 style="margin-top:0">Resultado</h3>
-    ${OR.audioUrl?`<audio controls src="${OR.audioUrl}" style="width:100%"></audio>`:`<p class="sub">${OR.rec?"Processando a gravação…":"(sem gravação)"}</p>`}
+    ${OR.audioUrl?`<audio controls playsinline src="${OR.audioUrl}" style="width:100%"></audio>`:`<p class="sub">${OR.rec?"Processando a gravação…":OR.transcribeOnly?"No celular ficou só a transcrição (marque « Gravar o áudio » antes de começar para ouvir sua voz).":"(sem gravação)"}</p>`}
     <div class="kpis" style="display:flex;gap:10px;flex-wrap:wrap;margin:12px 0">
       <div class="kpi"><b>${fmtT(OR.spoken)}</b>falados (${pct}%)</div>
       <div class="kpi"><b>${st.words}</b>palavras</div>

@@ -124,11 +124,36 @@ function pickVoice(){
 }
 if("speechSynthesis" in window){ pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
 let nativeAudioEl = null;
+const MOBILE = window.matchMedia && matchMedia("(pointer: coarse)").matches;
+/* Navegadores de celular só liberam o som depois de um toque do usuário.
+   No primeiro toque, "desbloqueamos" a voz e o áudio. */
+let audioUnlocked = false;
+function silentWavUrl(){
+  // 0,1 s de silêncio em WAV: tocar isso no primeiro toque coloca o iPhone em modo "reprodução de mídia",
+  // assim a voz sai mesmo com a chave de silencioso ligada
+  const n = 800, buf = new ArrayBuffer(44+n*2), v = new DataView(buf), w = (o,str)=>{ for(let i=0;i<str.length;i++) v.setUint8(o+i,str.charCodeAt(i)); };
+  w(0,"RIFF"); v.setUint32(4,36+n*2,true); w(8,"WAVE"); w(12,"fmt "); v.setUint32(16,16,true); v.setUint16(20,1,true); v.setUint16(22,1,true);
+  v.setUint32(24,8000,true); v.setUint32(28,16000,true); v.setUint16(32,2,true); v.setUint16(34,16,true); w(36,"data"); v.setUint32(40,n*2,true);
+  return URL.createObjectURL(new Blob([buf],{type:"audio/wav"}));
+}
+function unlockAudio(){
+  if(audioUnlocked) return; audioUnlocked = true;
+  try{ if(navigator.audioSession) navigator.audioSession.type = "playback"; }catch(e){}
+  try{ const a = new Audio(silentWavUrl()); a.setAttribute("playsinline",""); const pr = a.play(); if(pr && pr.catch) pr.catch(()=>{}); }catch(e){}
+  try{ if("speechSynthesis" in window){ const u = new SpeechSynthesisUtterance(" "); u.volume = 0; u.lang = "fr-FR"; speechSynthesis.speak(u); } }catch(e){}
+  try{ actx = actx || new (window.AudioContext||window.webkitAudioContext)(); actx.resume && actx.resume(); }catch(e){}
+  pickVoice();
+}
+["pointerdown","touchend","keydown","click"].forEach(ev=>document.addEventListener(ev, unlockAudio, {capture:true, passive:true}));
+let speakHintShown = false;
 function speak(text, rate){
   if(!text) return;
-  if(!("speechSynthesis" in window)){ toast("Seu navegador não suporta voz. Tente Chrome, Edge ou Safari."); return; }
-  speechSynthesis.cancel(); if(nativeAudioEl){ nativeAudioEl.pause(); }
+  if(!("speechSynthesis" in window)){ toast("Seu navegador não tem síntese de voz. Tente o Chrome (Android) ou o Safari (iPhone)."); return; }
+  if(nativeAudioEl){ nativeAudioEl.pause(); }
   if(!frVoice) pickVoice();
+  const busy = speechSynthesis.speaking || speechSynthesis.pending;
+  if(busy) speechSynthesis.cancel();
+  const utts = [];
   // diálogos (linhas com « — »): alterna duas vozes para distinguir as pessoas
   const lines = text.split("\n").filter(l=>l.trim());
   const isDialog = lines.filter(l=>/^—\s/.test(l)).length >= 2;
@@ -141,13 +166,29 @@ function speak(text, rate){
     parts.forEach(p=>{
       if(!p.trim()) return;
       const u = new SpeechSynthesisUtterance(p.trim());
-      u.lang = "fr-FR"; u.rate = rate || S.rate;
+      u.lang = "fr-FR"; u.rate = rate || S.rate; u.volume = 1;
       const v = second ? (frVoice2 || frVoice) : frVoice;
       if(v) u.voice = v;
       if(second && !frVoice2) u.pitch = 0.75;
-      speechSynthesis.speak(u);
+      utts.push(u);
     });
   });
+  if(!utts.length) return;
+  let started = false;
+  utts[0].onstart = ()=>{ started = true; };
+  utts.forEach(u=>{ u.onerror = e=>{ if(e.error==="interrupted"||e.error==="canceled") return; audioHelp(e.error); }; });
+  const go = ()=>{ try{ speechSynthesis.resume(); }catch(e){} utts.forEach(u=>speechSynthesis.speak(u)); };
+  // no Android, falar logo depois de cancelar às vezes não sai som: espera um instante
+  busy ? setTimeout(go, 120) : go();
+  setTimeout(()=>{ if(!started && !speechSynthesis.speaking) audioHelp("silent"); }, 2500);
+}
+function audioHelp(err){
+  if(speakHintShown) return; speakHintShown = true; setTimeout(()=>speakHintShown=false, 20000);
+  const ios = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+  const msg = err==="not-allowed" ? "O navegador bloqueou o som: toque no botão 🔊 para ouvir." :
+    ios ? "Sem som? Aumente o volume, desligue o modo silencioso e confira em Ajustes → Acessibilidade → Conteúdo Falado → Vozes se há uma voz francesa." :
+    "Sem som? Aumente o volume de mídia e confira se o celular tem voz francesa: Configurações → Conversão de texto em voz → Google → instale « Français »."
+  toast("🔈 "+msg+" <a href='#/perfil'>Diagnóstico de áudio</a>");
 }
 const stopSpeak = ()=>{ if("speechSynthesis" in window) speechSynthesis.cancel(); if(nativeAudioEl) nativeAudioEl.pause(); };
 
@@ -181,27 +222,32 @@ function nativeAudio(word){
     return res;
   }).catch(()=>null);
 }
-// toca a palavra com voz nativa quando houver gravação; senão usa a voz do navegador
-function playWord(word, then){
+// toca a palavra com voz nativa quando houver gravação; senão usa a voz do navegador.
+// Tudo acontece dentro do toque (exigência dos celulares): a gravação nativa é buscada antes, em segundo plano.
+function playNative(res, word, then){
   stopSpeak();
-  return nativeAudio(word).then(res=>{
-    const attr = document.getElementById("natAttr");
-    if(res){
-      nativeAudioEl = new Audio(res.url);
-      nativeAudioEl.onended = ()=>{ if(then) speak(then); };
-      nativeAudioEl.play().catch(()=>{ speak(word + (then?". "+then:"")); });
-      if(attr) attr.innerHTML = `🎙️ Voz nativa: ${esc(res.artist)} · <a href="https://lingualibre.org" target="_blank" rel="noopener">Lingua Libre</a> (${esc(res.lic)})`;
-    } else {
-      speak(word + (then?". "+then:""));
-      if(attr) attr.textContent = "🔈 Voz sintetizada (sem gravação nativa para esta palavra)";
-    }
-  });
+  nativeAudioEl = new Audio(res.url);
+  nativeAudioEl.onended = ()=>{ if(then) speak(then); };
+  const pr = nativeAudioEl.play();
+  if(pr && pr.catch) pr.catch(()=>speak(word + (then?". "+then:"")));
+}
+function playWord(word, then){
+  const attr = document.getElementById("natAttr");
+  const res = ACACHE[word.trim()];
+  if(res){
+    playNative(res, word, then);
+    if(attr) attr.innerHTML = `🎙️ Voz nativa: ${esc(res.artist)} · <a href="https://lingualibre.org" target="_blank" rel="noopener">Lingua Libre</a> (${esc(res.lic)})`;
+  } else {
+    speak(word + (then?". "+then:""));
+    if(attr && res===null) attr.textContent = "🔈 Voz sintetizada (sem gravação nativa para esta palavra)";
+    if(res===undefined) nativeAudio(word).then(r=>{ if(attr && attr.isConnected) attr.innerHTML = r ? "🎙️ Gravação nativa encontrada: toque 🔊 de novo para ouvir." : "🔈 Voz sintetizada (sem gravação nativa para esta palavra)"; });
+  }
 }
 
 /* --- Som --- */
 let actx;
 function sfx(kind){
-  if(!S.sound) return;
+  if(!S.sound || !audioUnlocked) return;
   try{
     actx = actx || new (window.AudioContext||window.webkitAudioContext)();
     const seq = {ok:[[660,.08],[880,.12]], ko:[[220,.18]], level:[[523,.1],[659,.1],[784,.1],[1047,.2]], meh:[[440,.1],[523,.12]]}[kind];

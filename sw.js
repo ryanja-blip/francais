@@ -1,5 +1,5 @@
 // Service worker: funciona offline e sempre busca a versão mais nova quando há internet.
-const CACHE = "francais-v4";
+const CACHE = "francais-v5";
 const ASSETS = ["./","index.html","css/style.css","manifest.webmanifest","icon.svg",
   "js/core.js","js/player.js","js/builders.js","js/views.js","js/views2.js","js/views3.js",
   "js/data/vocab.js","js/data/grammar.js","js/data/texts.js","js/data/texts2.js","js/data/oral.js","js/data/practice.js","js/data/writing.js"];
