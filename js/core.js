@@ -17,6 +17,10 @@ const DEFAULT_STATE = () => ({
   drafts:{},
   exams:[],           // {date, level, score}
   dailyBonus:null,
+  rev:{},             // caderno de erros (revisão espaçada)
+  freezes:0, freezeEarned:0,
+  quests:null,        // {date, ids, done:[], chest}
+  qc:{date:null,c:{}},// contadores do dia para missões
 });
 let S;
 function load(){ try{ S = Object.assign(DEFAULT_STATE(), JSON.parse(localStorage.getItem(KEY)||"{}")); }catch(e){ S = DEFAULT_STATE(); } }
@@ -33,12 +37,20 @@ const title = l => TITLES[Math.min(TITLES.length-1, Math.floor((l-1)/2))];
 function touchStreak(){
   const t = today(), st = S.streak;
   if(st.last === t) return;
-  if(st.last && dayDiff(st.last,t) === 1) st.count++;
+  const gap = st.last ? dayDiff(st.last,t) : 99;
+  if(gap === 1) st.count++;
+  else if(gap >= 2 && gap-1 <= S.freezes && st.count>0){ S.freezes -= gap-1; st.count++; toast(`🧊 Sua proteção salvou a sequência (${gap-1} dia(s) perdido(s))!`); }
   else st.count = 1;
   st.last = t; st.best = Math.max(st.best, st.count);
-  if([3,7,14,30,100].includes(st.count)) toast(`🔥 Sequência de ${st.count} dias!`);
+  // a cada 7 dias de sequência ganha uma proteção (máx. 2)
+  if(st.count % 7 === 0 && S.freezeEarned !== t && S.freezes < 2){ S.freezes++; S.freezeEarned = t; toast("🧊 Você ganhou uma proteção de sequência!"); }
+  if([3,7,14,21,30,50,100,150,200,365].includes(st.count)){ toast(`🔥 Marco: <b>${st.count} dias</b> seguidos! Incroyable !`); confetti(); }
 }
-function streakAlive(){ return S.streak.last && dayDiff(S.streak.last, today()) <= 1 ? S.streak.count : 0; }
+function streakAlive(){
+  if(!S.streak.last) return 0;
+  const g = dayDiff(S.streak.last, today());
+  return g <= 1 || g-1 <= S.freezes ? S.streak.count : 0;
+}
 
 /* --- XP --- */
 function addXP(n, evt){
@@ -52,6 +64,7 @@ function addXP(n, evt){
   if(evt) xpFloat("+"+n+" XP", evt);
   const after = playerLevel(S.xp);
   if(after > before){ toast(`⭐ Nível ${after}! Você agora é « ${title(after)} »`); confetti(); sfx("level"); }
+  if(typeof questBump==="function") questBump("xp", n);
   if(wasBelowGoal && S.days[t] >= S.goal){ toast("🎯 Meta diária atingida! Bravo !"); confetti(); }
   checkAch(); save(); renderTop();
 }
@@ -177,3 +190,87 @@ function wordDiff(expected, got){
   while(j<n) out.push(`<del>${esc(b[j++])}</del>`);
   return out.join(" ");
 }
+
+/* --- Missões diárias (metas curtas + recompensa variável) --- */
+const QUESTS = {
+ answers30:["Responda 30 questões","answers",30],
+ ok20:["Acerte 20 questões","ok",20],
+ combo10:["Faça um combo de 10","combo",10],
+ combo5:["Faça um combo de 5","combo",5],
+ review8:["Revise 8 itens do caderno de erros","review",8],
+ dictee:["Complete 1 ditado","sess_dictee",1],
+ listen:["Complete 1 compreensão oral","sess_co",1],
+ read:["Complete 1 compreensão escrita","sess_ce",1],
+ shadow:["Faça 1 sessão de shadowing","sess_shadow",1],
+ flash:["Revise 15 flashcards","flash",15],
+ xp100:["Ganhe 100 XP hoje","xp",100],
+ acc90:["Termine uma sessão com 90%+","acc90",1],
+ conj:["Complete 1 sessão de conjugação","sess_conj",1],
+ write:["Escreva 1 texto","write",1],
+};
+function hashStr(s){ let h=0; for(const c of s) h=(h*31+c.charCodeAt(0))|0; return Math.abs(h); }
+function ensureQuests(){
+  const t = today();
+  if(S.qc.date !== t) S.qc = {date:t, c:{}};
+  if(S.quests && S.quests.date === t) return S.quests;
+  const keys = Object.keys(QUESTS), h = hashStr(t), ids = [];
+  // 1 fácil de volume, 1 de habilidade, 1 surpresa
+  const pools = [["answers30","ok20","xp100","combo5"],["dictee","listen","read","shadow","conj","flash"],["combo10","review8","acc90","write","shadow","listen"]];
+  pools.forEach((p,i)=>{ let k = p[(h>>(i*3)) % p.length]; if(ids.includes(k)) k = p.find(x=>!ids.includes(x)); ids.push(k); });
+  S.quests = {date:t, ids, done:[], chest:false}; save();
+  return S.quests;
+}
+function questBump(key, val, mode){
+  ensureQuests();
+  const c = S.qc.c;
+  c[key] = mode==="max" ? Math.max(c[key]||0, val) : (c[key]||0) + (val===undefined?1:val);
+  const Q = S.quests;
+  for(const id of Q.ids){
+    const [name, k, goal] = QUESTS[id];
+    if(!Q.done.includes(id) && (c[k]||0) >= goal){
+      Q.done.push(id); toast(`✅ Missão cumprida: <b>${name}</b> (+15 XP)`); sfx("level");
+      setTimeout(()=>addXP(15), 50);
+    }
+  }
+  if(!Q.chest && Q.done.length === Q.ids.length){
+    Q.chest = true; const prize = 25 + Math.floor(Math.random()*6)*10;
+    setTimeout(()=>{ toast(`🎁 Baú das missões aberto: <b>+${prize} XP</b>!`); confetti(); addXP(prize); }, 600);
+  }
+}
+
+/* --- Viagem: cidades desbloqueadas pelo nível de jogador (narrativa) --- */
+const CITIES = [
+ [1,"🗼","Paris","A Torre Eiffel deveria ter sido desmontada em 1909."],
+ [3,"🦁","Lyon","Capital gastronômica: experimente um « bouchon » lyonnais."],
+ [5,"🍷","Bordeaux","O « Miroir d'eau » é o maior espelho d'água do mundo."],
+ [7,"⛵","Marseille","Fundada pelos gregos há 2 600 anos: a cidade mais antiga da França."],
+ [9,"🌴","Nice","A Promenade des Anglais tem 7 km à beira do Mediterrâneo."],
+ [11,"🥨","Strasbourg","Sede do Parlamento Europeu, entre a França e a Alemanha."],
+ [13,"🍁","Montréal","A segunda maior cidade francófona do mundo depois de Paris."],
+ [15,"🍫","Bruxelles","Lá se diz « septante » e « nonante » para 70 e 90."],
+ [17,"⌚","Genève","Na Suíça, o francês convive com o alemão, o italiano e o romanche."],
+ [19,"🥁","Dakar","O francês é língua oficial do Senegal, ao lado de várias línguas nacionais."],
+ [21,"🌺","Papeete","Na Polinésia Francesa, a 15 000 km de Paris."],
+ [24,"🎓","Académie française","Os « Immortels » cuidam da língua desde 1635. Você chegou lá!"],
+];
+
+/* --- Glossário: traduz palavras do vocabulário nos textos ao tocar --- */
+let GLOSS = null;
+function glossMap(){
+  if(GLOSS) return GLOSS;
+  GLOSS = {};
+  for(const l of LEVELS) for(const w of DATA.vocab[l]) for(const f of w[0].replace(/\s*\((m|f)\.\)/g,"").split(/\s*\/\s*/)){
+    const core = f.trim().toLowerCase().replace(/^(le |la |les |l'|un |une |des |se |s')/,"");
+    if(core && !core.includes(" ")) GLOSS[core] = w[1];
+  }
+  return GLOSS;
+}
+function glossHtml(text){
+  const G = glossMap();
+  return esc(text).replace(/[\p{L}'’-]+/gu, tok=>{
+    const low = tok.toLowerCase().replace(/’/g,"'"), core = low.replace(/^(l'|d'|j'|qu'|n'|s'|c'|m'|t')/,"");
+    const tr = G[core] || G[core.replace(/s$/,"")] || G[core.replace(/x$/,"")];
+    return tr ? `<span class="gl" tabindex="0" data-t="${esc(tr)}">${tok}</span>` : tok;
+  });
+}
+document.addEventListener("click", e=>{ const g = e.target.closest && e.target.closest(".gl"); if(g){ toast(`📖 <b>${g.textContent}</b> — ${g.dataset.t}`); } });

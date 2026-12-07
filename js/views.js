@@ -1,17 +1,19 @@
 /* ===== Páginas e roteamento ===== */
 const MODES = [
+ {h:"#/revisao",ico:"📌",name:"Revisão inteligente",desc:"Seus erros voltam no momento certo (repetição espaçada).",tags:["ls"]},
  {h:"#/vocab",ico:"🃏",name:"Vocabulário",desc:"Flashcards com repetição espaçada + quiz.",tags:["ls"]},
  {h:"#/gramatica",ico:"🧩",name:"Gramática",desc:"Estruturas da língua, estilo TCF.",tags:["ls"]},
  {h:"#/leitura",ico:"📰",name:"Compreensão escrita",desc:"Artigos, cartas e anúncios com perguntas.",tags:["ce"]},
  {h:"#/escuta",ico:"🎧",name:"Compreensão oral",desc:"Diálogos, anúncios e entrevistas em áudio.",tags:["co"]},
  {h:"#/ditado",ico:"✏️",name:"Ditado",desc:"Ouça e escreva. Treina ouvido e ortografia.",tags:["co","pe"]},
+ {h:"#/shadowing",ico:"🗣️",name:"Shadowing",desc:"Ouça e repita em voz alta; o microfone confere sua pronúncia.",tags:["co","po"]},
  {h:"#/frases",ico:"🔀",name:"Monte a frase",desc:"Reordene as palavras, internalize a sintaxe.",tags:["pe"]},
  {h:"#/conjugacao",ico:"🔁",name:"Conjugação",desc:"Verbos essenciais em 6 tempos.",tags:["ls"]},
  {h:"#/escrita",ico:"✍️",name:"Produção escrita",desc:"Propostas DELF/DALF, TCF e TEF com cronômetro.",tags:["pe"]},
  {h:"#/simulado",ico:"🎓",name:"Simulado adaptativo",desc:"Teste de nível cronometrado, estima A1–C2.",tags:["ce","co","ls"]},
 ];
-const TAGN = {co:"CO",ce:"CE",pe:"PE",ls:"LÍNGUA"};
-const SKILLN = {vocab:"Vocabulário",gram:"Gramática",ce:"Compreensão escrita",co:"Compreensão oral",pe:"Produção escrita"};
+const TAGN = {co:"CO",ce:"CE",pe:"PE",po:"PO",ls:"LÍNGUA"};
+const SKILLN = {vocab:"Vocabulário",gram:"Gramática",ce:"Compreensão escrita",co:"Compreensão oral",pe:"Produção escrita",po:"Produção oral"};
 
 function go(h){ if(location.hash===h) route(); else location.hash = h; }
 
@@ -20,6 +22,7 @@ function renderTop(){
   const st = streakAlive(), td = S.days[today()]||0;
   $("#stats").innerHTML = `
     <span class="pill streak ${S.streak.last===today()?"hot":""}" title="Sequência de dias">🔥 ${st}</span>
+    ${S.freezes?`<span class="pill" title="Proteções de sequência: salvam sua sequência se você faltar um dia">🧊 ${S.freezes}</span>`:""}
     <span class="pill" title="Meta diária">🎯 ${Math.min(td,S.goal)}/${S.goal}</span>
     <span class="pill" title="${title(lv)}">⭐ Nv ${lv}</span>
     <span class="pill" title="XP total">💎 ${S.xp}</span>
@@ -32,7 +35,7 @@ function route(){
   const h = location.hash || "#/";
   document.querySelectorAll("nav.tabs a").forEach(a=>a.classList.toggle("active", a.getAttribute("href")===h.split("?")[0] || (h.startsWith(a.getAttribute("href")+"/"))));
   const [path, arg] = h.slice(2).split("/");
-  const V = {"":vHome, vocab:vVocab, flash:vFlash, gramatica:vGram, leitura:vReading, escuta:vListening, ditado:vDictee, frases:vScramble, conjugacao:vConj, escrita:vWriting, simulado:vExam, desafio:vDaily, exames:vGuide, perfil:vProfile};
+  const V = {revisao:vReview, shadowing:vShadow, metodo:vMethod, "":vHome, vocab:vVocab, flash:vFlash, gramatica:vGram, leitura:vReading, escuta:vListening, ditado:vDictee, frases:vScramble, conjugacao:vConj, escrita:vWriting, simulado:vExam, desafio:vDaily, exames:vGuide, perfil:vProfile};
   (V[path]||vHome)(arg ? decodeURIComponent(arg) : undefined);
   renderTop(); window.scrollTo(0,0);
 }
@@ -69,19 +72,22 @@ function vHome(){
       <button class="btn ghost sm" onclick="speak(${esc(JSON.stringify(frForms(wd[0])[0]+". "+wd[2]))})">🔊</button></div>
     </div>
   </div>
+  ${homeExtras()}
   <h2>Treinar</h2>
   <div class="grid">${MODES.map(m=>`<a class="card" href="${m.h}"><div class="ico">${m.ico}</div><h3>${m.name}</h3><p>${m.desc}</p><div style="margin-top:8px">${tagsHtml(m.tags)}</div></a>`).join("")}
+    <a class="card" href="#/metodo"><div class="ico">🔬</div><h3>Por que funciona</h3><p>A ciência por trás de cada exercício.</p></a>
     <a class="card" href="#/exames"><div class="ico">🗺️</div><h3>Guia dos exames</h3><p>DELF, DALF, TCF e TEF: formato, tempo e estratégias.</p></a>
   </div>
   <h2 style="margin-top:28px">Suas competências</h2>
   <div class="card skillbars">${skills}</div>
-  <p class="footer">CO = compreensão oral · CE = compreensão escrita · PE = produção escrita. Seu progresso fica salvo neste navegador (exporte em Perfil).</p>`;
+  <p class="footer">CO = compreensão oral · CE = compreensão escrita · PE = produção escrita · PO = produção oral. Seu progresso fica salvo neste navegador (exporte em Perfil).</p>`;
 }
 
 /* --- Desafio do dia --- */
 function vDaily(){
   const l = S.level;
-  const qs = shuffle([...vocabQuestions(l,4), ...grammarQuestions(l,3), ...dicteeQuestions(l,1), ...scrambleQuestions(l,2), ...conjQuestions(l,2)]);
+  const rv = reviewQuestions(3);
+  const qs = shuffle([...rv, ...vocabQuestions(l,4-Math.min(2,rv.length)), ...grammarQuestions(l,3), ...dicteeQuestions(l,1), ...scrambleQuestions(l,1), ...shadowQuestions(l,1), ...conjQuestions(l,2)]);
   runSession({title:"Desafio do dia", type:"daily", questions:qs, daily:true, again:"#/desafio"});
 }
 
@@ -128,7 +134,7 @@ function drawFlash(){
 }
 function flipCard(){ FC.flipped = !FC.flipped; drawFlash(); }
 function rateCard(g, evt){
-  const c = FC.cards[FC.i]; srsUpdate(c.key, g); recordSkill("vocab", g>0);
+  const c = FC.cards[FC.i]; srsUpdate(c.key, g); recordSkill("vocab", g>0); questBump("flash");
   if(g===2) FC.good++;
   addXP(g===0?1:g===1?3:4, evt);
   FC.i++; FC.flipped=false; drawFlash();
@@ -188,4 +194,49 @@ function vConj(){
   <div class="grid"><a class="card" href="#" onclick="event.preventDefault();runSession({title:'Conjugação',type:'conj',questions:conjQuestions(S.level,12),again:'#/conjugacao'})"><div class="ico">🔁</div><h3>12 formas</h3><p>Combo de acertos multiplica o XP!</p></a>
   <a class="card" href="#" onclick="event.preventDefault();runSession({title:'Conjugação relâmpago',type:'conj',questions:conjQuestions(S.level,30),timer:150,xpMult:1.5,again:'#/conjugacao'})"><div class="ico">⚡</div><h3>Relâmpago</h3><p>Quantas em 2 min 30? XP ×1,5.</p></a></div>
   <details class="card" style="margin-top:16px"><summary>Tabela de referência</summary>${Object.entries(DATA.verbs).map(([v,d])=>`<h4>${esc(v)} <span class="sub">(${esc(d.pt)})</span></h4><div style="overflow-x:auto"><table><tr><th></th>${Object.values(DATA.tenses).map(t=>`<th>${t.name}</th>`).join("")}</tr>${DATA.persons.map((p,i)=>`<tr><td><b>${p}</b></td>${Object.keys(DATA.tenses).map(k=>`<td>${esc(d[k].split(",")[i])}</td>`).join("")}</tr>`).join("")}</table></div>`).join("")}</details>`;
+}
+
+/* --- Blocos extras da página inicial --- */
+function weekXP(offset){
+  let sum = 0; const d = new Date(); const dow = (d.getDay()+6)%7; // segunda = 0
+  for(let k=0;k<7;k++){ const x = new Date(); x.setDate(x.getDate()-dow-7*offset+k); const key = x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0"); sum += S.days[key]||0; }
+  return sum;
+}
+function homeExtras(){
+  const Q = ensureQuests(), c = S.qc.c;
+  const quests = Q.ids.map(id=>{ const [name,k,goal] = QUESTS[id], v = Math.min(goal, c[k]||0), done = Q.done.includes(id);
+    return `<div class="quest ${done?"done":""}"><div class="row" style="justify-content:space-between"><span>${done?"✅":"🎯"} ${name}</span><b>${v}/${goal}</b></div><div class="bar"><div style="width:${v/goal*100}%"></div></div></div>`; }).join("");
+  const rd = revDue().length, vd = vocabDue().length, totalRev = Object.keys(S.rev).length;
+  const lv = playerLevel(S.xp), cur = CITIES.filter(x=>x[0]<=lv).pop(), nxt = CITIES.find(x=>x[0]>lv);
+  const tw = weekXP(0), lw = weekXP(1), wmax = Math.max(tw, lw, 1);
+  return `<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr));margin-bottom:18px">
+    <div class="card"><div class="row" style="justify-content:space-between"><b>Missões de hoje</b><span>${Q.chest?"🎁 aberto":"🎁 baú: complete as 3"}</span></div><div style="margin-top:10px;display:grid;gap:10px">${quests}</div></div>
+    <div class="card"><b>📌 Revisão inteligente</b><p class="sub" style="margin:.3em 0 .8em">${rd+vd ? `<b>${rd}</b> erro(s) e <b>${vd}</b> palavra(s) prontos para revisar agora.` : totalRev ? `Nada vencido agora. ${totalRev} item(ns) agendados no caderno de erros.` : "Seus erros vão aparecer aqui para revisão no momento certo."}</p>
+      <button class="btn ${rd+vd?"":"ghost"} sm" onclick="go('#/revisao')" ${rd+vd?"":"disabled"}>Revisar agora</button>
+      <hr style="border:none;border-top:1px solid var(--line);margin:14px 0"><b>📈 Você vs. semana passada</b>
+      <div class="skillbar" style="grid-template-columns:130px 1fr 56px;margin-top:8px"><span>Esta semana</span><div class="bar"><div style="width:${tw/wmax*100}%"></div></div><b>${tw}</b></div>
+      <div class="skillbar" style="grid-template-columns:130px 1fr 56px"><span class="sub">Semana passada</span><div class="bar"><div style="width:${lw/wmax*100}%;background:var(--muted)"></div></div><b class="sub">${lw}</b></div>
+      <p class="sub" style="font-size:.85rem;margin:.4em 0 0">${tw>lw?"🏅 Você já superou a semana passada!":`Faltam ${lw-tw+1} XP para superar.`}</p></div>
+    <div class="card"><b>✈️ Votre voyage</b><div class="voyage">${CITIES.map(x=>`<span class="city ${x[0]<=lv?"on":""} ${x===cur?"cur":""}" title="Nível ${x[0]}: ${x[2]}">${x[1]}</span>`).join('<span class="road"></span>')}</div>
+      <p style="margin:.5em 0 .2em">Você está em <b>${cur[2]}</b> ${cur[1]}</p><p class="sub" style="font-size:.88rem;margin:0">${esc(cur[3])}</p>
+      ${nxt?`<p class="sub" style="font-size:.85rem">Próxima parada: ${nxt[1]} ${nxt[2]} no nível ${nxt[0]} (faltam ${xpForLevel(nxt[0])-S.xp} XP).</p>`:""}</div>
+  </div>`;
+}
+
+/* --- Revisão inteligente --- */
+function vReview(){
+  const qs = reviewQuestions(15);
+  if(!qs.length){
+    $("#view").innerHTML = `<h1>📌 Revisão inteligente</h1><div class="card"><p>Nada para revisar agora. 🎉</p><p class="sub">Cada erro que você comete entra no caderno de erros e volta depois de 1, 3, 7 e 16 dias. Acertou 4 vezes seguidas espaçadas? Sai do caderno. As palavras dos flashcards seguem o mesmo princípio.</p>
+    <p class="sub">${Object.keys(S.rev).length} item(ns) agendados.</p><button class="btn" onclick="go('#/desafio')">Fazer o desafio do dia</button></div>`;
+    return;
+  }
+  runSession({title:"Revisão inteligente", type:"review", questions:qs, xpMult:1.2, again:"#/revisao"});
+}
+
+/* --- Shadowing --- */
+function vShadow(){
+  $("#view").innerHTML = `<h1>🗣️ Shadowing</h1><p class="sub">Técnica usada por intérpretes: ouça uma frase e repita junto, imitando ritmo, ligações (liaisons) e entonação. Melhora a compreensão oral e prepara para a produção oral dos exames. ${SR?"O microfone transcreve sua fala e compara com a frase original.":"No Chrome ou Edge o microfone corrige sua pronúncia automaticamente; aqui você se autoavalia."}</p>${lvlPicker()}
+  <div class="grid"><a class="card" href="#" onclick="event.preventDefault();runSession({title:'Shadowing ${S.level}',type:'shadow',questions:shadowQuestions(S.level,6),again:'#/shadowing'})"><div class="ico">🗣️</div><h3>6 frases · ${S.level}</h3><p>Ouça → repita → compare. XP ×1,5.</p></a></div>
+  <div class="card" style="margin-top:16px"><b>Como fazer bem</b><ol class="sub"><li>Ouça uma vez só prestando atenção.</li><li>Ouça de novo em 🐢 e repita junto, quase ao mesmo tempo.</li><li>Grave e compare. Repita até soar natural.</li></ol></div>`;
 }

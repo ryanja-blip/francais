@@ -34,7 +34,7 @@ function mult(){ return Math.min(3, 1 + 0.5*Math.floor(P.combo/5)); }
 function renderQ(){
   const q = P.q, pct = Math.round(P.i/P.total*100);
   let body = "";
-  if(q.passage) body += `<div class="passage">${q.passageHtml ? q.passage : esc(q.passage)}</div>`;
+  if(q.passage) body += `<div class="passage">${q.gloss ? glossHtml(q.passage) : esc(q.passage)}</div>${q.gloss?`<p class="sub" style="margin:-6px 0 10px;font-size:.85rem">💡 Toque nas palavras sublinhadas para ver a tradução.</p>`:""}`;
   if(q.audio) body += `<div class="audio-ctl">
       <button class="bigplay" onclick="speak(P.q.audio)" title="Ouvir">🔊</button>
       <button class="bigplay slow" onclick="speak(P.q.audio,0.65)" title="Ouvir devagar">🐢</button>
@@ -48,6 +48,14 @@ function renderQ(){
     body += `<input class="answer" id="ans" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${esc(q.placeholder||"Digite em francês…")}">
       <div class="accents">${ACCENTS.map(a=>`<button onclick="insAccent('${a}')">${a}</button>`).join("")}</div>
       <div class="actions"><button class="btn ghost" onclick="answerType(true,event)">Não sei</button><button class="btn green" onclick="answerType(false,event)">Verificar</button></div>`;
+  } else if(q.kind==="speak"){
+    body += SR ? `<div class="actions" style="justify-content:center"><button class="btn red" id="micBtn" onclick="startMic(event)" style="font-size:1.1rem">🎙️ Gravar minha voz</button></div>
+      <p class="sub" style="text-align:center" id="micStatus">Ouça, depois aperte e repita a frase em voz alta.</p>` :
+      `<p class="sub">Seu navegador não reconhece voz (use Chrome ou Edge para a correção automática). Repita em voz alta e avalie-se:</p>`;
+    body += `<div class="actions" style="justify-content:center">
+      <button class="btn ghost sm" onclick="selfRate(0,event)">😵 Não consegui</button>
+      <button class="btn ghost sm" onclick="selfRate(.5,event)">🤔 Mais ou menos</button>
+      <button class="btn ghost sm" onclick="selfRate(1,event)">😎 Repeti bem</button></div>`;
   } else if(q.kind==="scramble"){
     q._picked = q._picked || [];
     body += `<div class="tiles" id="built"></div><div class="tiles" id="pool" style="border-style:solid"></div>
@@ -100,6 +108,33 @@ function answerType(giveUp, evt){
   if(score===.5) extra = `Quase! Cuidado com os acentos: <b>${esc(answers[0])}</b>`;
   grade(score, evt, score===1 && !q.diff ? "" : extra);
 }
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let recog = null;
+function similarity(expected, heard){
+  const A = strip(norm(expected)).split(" "), B = strip(norm(heard)).split(" ").filter(Boolean);
+  const L = Array.from({length:A.length+1},()=>Array(B.length+1).fill(0));
+  for(let i=A.length-1;i>=0;i--) for(let j=B.length-1;j>=0;j--) L[i][j] = A[i]===B[j] ? L[i+1][j+1]+1 : Math.max(L[i+1][j],L[i][j+1]);
+  return L[0][0] / Math.max(A.length, B.length||1);
+}
+function startMic(evt){
+  if(P.answered) return;
+  stopSpeak();
+  try{ recog && recog.abort(); }catch(e){}
+  recog = new SR(); recog.lang = "fr-FR"; recog.interimResults = false; recog.maxAlternatives = 5;
+  const btn = $("#micBtn"), st = $("#micStatus");
+  btn.textContent = "🔴 Ouvindo… fale agora"; btn.disabled = true;
+  recog.onresult = e => {
+    const alts = Array.from(e.results[0]).map(a=>a.transcript);
+    let best = alts[0], bs = 0;
+    for(const a of alts){ const v = similarity(P.q.answers[0], a); if(v>bs){ bs=v; best=a; } }
+    const sc = bs>=0.85 ? 1 : bs>=0.6 ? .5 : 0;
+    grade(sc, {target:btn}, `Entendi: « ${esc(best)} » · <b>${Math.round(bs*100)}%</b> de correspondência<div class="diff">${wordDiff(P.q.answers[0], best)}</div>`);
+  };
+  recog.onerror = e => { btn.disabled=false; btn.textContent="🎙️ Tentar de novo"; st.textContent = e.error==="not-allowed" ? "Permita o uso do microfone no navegador, ou use a autoavaliação abaixo." : "Não ouvi bem. Tente de novo, mais perto do microfone."; };
+  recog.onend = () => { if(!P || !P.answered){ btn.disabled=false; if(btn.textContent.startsWith("🔴")) btn.textContent="🎙️ Gravar minha voz"; } };
+  recog.start();
+}
+function selfRate(sc, evt){ if(P.answered) return; try{ recog && recog.abort(); }catch(e){} grade(sc, evt, sc<1?`Ouça de novo e repita mais vezes: o shadowing funciona pela repetição.`:""); }
 function answerScramble(evt){
   if(P.answered) return;
   const q=P.q, got = q._picked.map(k=>q.words[k]).join(" ");
@@ -114,9 +149,12 @@ function grade(score, evt, extra){
   recordSkill(q.skill||P.cfg.type, score>0);
   P.log.push({q, score});
   if(q.onGrade) q.onGrade(score);
+  revUpdate(q, score);
+  questBump("answers"); if(ok) questBump("ok"); if(q.isReview) questBump("review");
   if(ok){ P.combo++; P.ok++; P.maxCombo=Math.max(P.maxCombo,P.combo); S.bestCombo=Math.max(S.bestCombo,P.combo); }
   else if(score===0) P.combo = 0;
   else P.ok += .5;
+  questBump("combo", P.combo, "max");
   const gained = score * 10 * (ok?mult():1) * (P.cfg.xpMult||1) * (q.xpMult||1);
   P.xp += gained; addXP(gained, evt);
   const c = $("#combo"); if(c){ c.textContent = P.combo>=3?`🔥${P.combo} ×${mult()}`:""; if(ok && P.combo%5===0) {c.classList.remove("pop"); void c.offsetWidth; c.classList.add("pop");} }
@@ -127,7 +165,8 @@ function grade(score, evt, extra){
     `<b>${ok?praise[Math.floor(Math.random()*praise.length)]:score?"Presque !":oops[Math.floor(Math.random()*oops.length)]}</b>
      ${extra?`<div class="expl">${extra}</div>`:""}
      ${q.expl?`<div class="expl">💡 ${esc(q.expl)}</div>`:""}
-     ${q.after?`<div class="expl">${q.after}</div>`:""}`);
+     ${q.after?`<div class="expl">${q.after}</div>`:""}
+     ${score<1 && q.rev?`<div class="expl" style="opacity:.8">📌 Vai para o caderno de erros: volta na revisão para você fixar.</div>`:""}`);
 }
 function showFeedback(cls, html){
   const f=$("#feedback"); f.className = "feedback show "+cls;
@@ -147,6 +186,9 @@ function finishSession(){
   let bonus = 0;
   if(done>=5 && P.ok===done){ S.perfect++; bonus = 20; }
   if(cfg.daily && S.dailyBonus!==today()){ S.dailyBonus = today(); bonus += 30; }
+  questBump("sess_"+cfg.type); if(done>=5 && acc>=90) questBump("acc90");
+  let surprise = 0;
+  if(done>=5 && Math.random() < 0.18){ surprise = [10,15,20,30,50][Math.floor(Math.random()*5)]; bonus += surprise; }
   if(bonus) addXP(bonus);
   save(); checkAch();
   if(acc>=80) confetti();
@@ -163,6 +205,7 @@ function finishSession(){
       <div class="kpi"><b>+${total}</b>XP${bonus?` <small>(bônus ${bonus})</small>`:""}</div>
       <div class="kpi"><b>${P.maxCombo}</b>melhor combo</div>
     </div>
+    ${surprise?`<div class="card" style="background:linear-gradient(135deg,#fff4d6,#ffe1e4);color:#5a3a00;margin-bottom:12px">🎁 <b>Baú surpresa!</b> +${surprise} XP de bônus</div>`:""}
     ${extra||""}
     ${wrong.length?`<details ${wrong.length<=4?"open":""} style="text-align:left"><summary>Revisar erros (${wrong.length})</summary><table>${wrong.map(w=>`<tr><td>${w.q.reviewHtml || esc(w.q.prompt||w.q.title||"")}</td><td><b>${esc(w.q.kind==="mcq"?w.q.options[w.q.answer]:w.q.kind==="scramble"?w.q.answer:w.q.answers[0])}</b></td></tr>`).join("")}</table></details>`:""}
     ${cfg.transcript?`<details style="text-align:left"><summary>Ver transcrição</summary><div class="passage">${esc(cfg.transcript)}</div></details>`:""}
@@ -175,6 +218,7 @@ function finishSession(){
 document.addEventListener("keydown", e=>{
   if(!P) return;
   if(e.target.tagName==="INPUT" || e.target.tagName==="TEXTAREA") return;
+  if(!P.answered && P.q && P.q.kind==="speak" && e.key===" "){ e.preventDefault(); if(SR) startMic({}); return; }
   if(P.answered && (e.key==="Enter"||e.key===" ")){ e.preventDefault(); nextQ(); return; }
   if(!P.answered && P.q && P.q.kind==="mcq" && /^[1-6]$/.test(e.key)){ const k=+e.key-1; if(k<P.q.options.length) answerMCQ(k, {target:document.querySelectorAll(".choice")[k]}); }
 });

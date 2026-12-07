@@ -6,6 +6,8 @@ Site interativo e gamificado para aprender francês e se preparar para **DELF/DA
 
 | Módulo | Para que serve |
 |---|---|
+| 📌 Revisão inteligente | Caderno de erros: tudo que você erra volta em 1, 3, 7 e 16 dias, misturado com as palavras vencidas |
+| 🗣️ Shadowing | Ouça e repita; o reconhecimento de voz (Chrome/Edge) compara sua fala com a frase |
 | 🃏 Vocabulário | Flashcards com repetição espaçada + quiz (significado, tradução, escuta, escrita), A1–C2 |
 | 🧩 Gramática | Questões no estilo "Maîtrise des structures" do TCF, com explicação em português; modo contra o relógio |
 | 📰 Compreensão escrita | Textos autênticos no formato dos exames (mensagens, anúncios, artigos, ensaios) |
@@ -17,7 +19,7 @@ Site interativo e gamificado para aprender francês e se preparar para **DELF/DA
 | 🎓 Simulado adaptativo | 20 questões, 30 min, estima o nível CECR e uma pontuação 100–699 |
 | 🗺️ Guia dos exames | Formato, duração e estratégias de cada exame |
 
-**Gamificação:** XP com multiplicador de combo, níveis de jogador, sequência de dias (streak), meta diária, desafio do dia com bônus, 18 conquistas, mapa de atividade e estatísticas por competência. O progresso fica no `localStorage` do navegador (exportável/importável em Perfil).
+**Gamificação:** missões diárias com baú, baús surpresa, proteção de sequência 🧊, viagem por cidades francófonas, comparação com a semana passada, glossário ao tocar nas palavras dos textos. A página 🔬 Método resume a pesquisa por trás de cada recurso. Também: XP com multiplicador de combo, níveis de jogador, sequência de dias (streak), meta diária, desafio do dia com bônus, 18 conquistas, mapa de atividade e estatísticas por competência. O progresso fica no `localStorage` do navegador (exportável/importável em Perfil).
 
 ## Rodar localmente
 

@@ -124,7 +124,7 @@ function submitWriting(evt){
   const xp = Math.max(10, Math.round(Math.min(n, w.max)/3)) + W.checks.size*5 + (n>=w.min && n<=w.max*1.1 ? 20 : 0);
   S.writings.push({date:today(), title:w.title, exam:w.exam, words:n, text:t});
   if(S.writings.length>60) S.writings.shift();
-  delete S.drafts[W.i]; S.types.write=1; recordSkill("pe", n>=w.min);
+  delete S.drafts[W.i]; S.types.write=1; recordSkill("pe", n>=w.min); questBump("write");
   addXP(xp, evt); confetti(); sfx("level");
   if(W.timer) clearInterval(W.timer);
   $("#view").innerHTML = `<div class="player"><div class="card result"><div class="big">✍️</div><h2>Texto concluído! +${xp} XP</h2>
@@ -138,9 +138,9 @@ function submitWriting(evt){
 
 /* --- Simulado adaptativo --- */
 function examPool(lvl){
-  const g = DATA.grammar[lvl].map(x=>({id:"g"+lvl+x[0], mk:()=>grammarQ(x,lvl)}));
-  const r = DATA.reading.filter(t=>t.lvl===lvl).flatMap((t,ti)=>textQuestions(t,false).map((q,k)=>({id:"r"+t.title+k, mk:()=>({...q, options:[...t.q[k][1]], answer:t.q[k][2], _shuffled:false})})));
-  const l = DATA.listening.filter(t=>t.lvl===lvl).flatMap(t=>textQuestions(t,true).map((q,k)=>({id:"l"+t.title+k, mk:()=>({...q, autoplay:true, options:[...t.q[k][1]], answer:t.q[k][2], _shuffled:false, title:"Compreensão oral · "+t.title})})));
+  const g = DATA.grammar[lvl].map((x,k)=>({id:"g"+lvl+k, mk:()=>grammarQ(lvl,k)}));
+  const r = DATA.reading.map((t,ti)=>[t,ti]).filter(([t])=>t.lvl===lvl).flatMap(([t,ti])=>t.q.map((_,k)=>({id:"r"+ti+"_"+k, mk:()=>textQ(false,ti,k)})));
+  const l = DATA.listening.map((t,ti)=>[t,ti]).filter(([t])=>t.lvl===lvl).flatMap(([t,ti])=>t.q.map((_,k)=>({id:"l"+ti+"_"+k, mk:()=>Object.assign(textQ(true,ti,k),{autoplay:true})})));
   return [...g, ...r, ...l];
 }
 function vExam(){
@@ -260,4 +260,25 @@ function exportData(){
 function importData(f){
   if(!f) return;
   f.text().then(t=>{ try{ const d=JSON.parse(t); if(typeof d.xp!=="number") throw 0; localStorage.setItem(KEY, JSON.stringify(d)); load(); toast("✅ Progresso importado!"); route(); }catch(e){ toast("❌ Arquivo inválido."); } });
+}
+
+/* --- Por que funciona (resumo da pesquisa) --- */
+function vMethod(){
+  const items = [
+   ["📌","Repetição espaçada + prática de recuperação","Lembrar ativamente (responder em vez de reler) e espaçar as revisões é das técnicas mais sólidas da psicologia cognitiva. Uma meta-análise encontrou efeito forte da recuperação espaçada sobre a massiva (g = 0,74).","Flashcards com caixas de Leitner e o caderno de erros, que traz de volta cada erro depois de 1, 3, 7 e 16 dias.",[["Latimier, Peyre & Ramus (2021), Educational Psychology Review","https://link.springer.com/10.1007/s10648-020-09572-8"]]],
+   ["🔀","Prática intercalada (interleaving)","Misturar tópicos numa mesma sessão é mais difícil na hora, mas fixa melhor. Em quatro experimentos com espanhol e francês, alternar tempos verbais melhorou a conjugação uma semana depois.","Desafio do dia, conjugação e revisão misturam tempos, habilidades e níveis.",[["Pan et al. (2024), Interleaving enhances Romance language grammar learning","https://sciety.org/articles/activity/10.31234/osf.io/bnky8"]]],
+   ["🎮","Gamificação que ensina","Meta-análises mostram efeito positivo moderado da gamificação sobre a aprendizagem (g ≈ 0,49) e a motivação (g ≈ 0,36). Os melhores resultados vêm quando mecânica (pontos, níveis), dinâmica (desafios, metas) e estética (narrativa, prazer) aparecem juntas, e quando o uso dura semanas.","XP com combo, níveis, missões diárias, baú das missões e baús surpresa (recompensa variável), e a viagem pelas cidades francófonas.",[["Sailer & Homner (2020), Educational Psychology Review","https://link.springer.com/article/10.1007/s10648-019-09498-w"],["Li, Ma & Shi (2023), Frontiers in Psychology","https://pmc.ncbi.nlm.nih.gov/articles/PMC10591086/"]]],
+   ["🔥","Hábito diário e sequências","Dados do Duolingo: quem chega a 7 dias seguidos tem 3,6 vezes mais chance de concluir o curso. A proteção de sequência aumentou o número de alunos ativos sem incentivar faltas. O medo de perder a sequência ajuda a voltar no dia seguinte.","Sequência, meta diária ajustável, marcos comemorados e proteções 🧊 ganhas a cada 7 dias.",[["Duolingo Blog: How the streak builds habit","https://blog.duolingo.com/how-duolingo-streak-builds-habit"],["Duolingo Engineering: streaks","https://making.duolingo.com/how-streaks-keep-duolingo-learners-committed-to-their-language-goals"]]],
+   ["🗣️","Shadowing","Repetir a fala de um nativo quase em simultâneo melhora a percepção dos sons, a prosódia e a compreensão oral, sobretudo do nível básico ao intermediário.","Modo Shadowing com reconhecimento de voz e velocidade 🐢.",[["Hamada, Shadowing: What is it? How to use it. Where will it go? (RELC Journal)","https://journals.sagepub.com/doi/10.1177/0033688218771380"]]],
+   ["📖","Insumo compreensível e cobertura lexical","Para entender um texto sem ajuda é preciso conhecer cerca de 95 a 98% das palavras. Por isso vale começar pelas palavras mais frequentes e ler e ouvir muito material um pouco acima do seu nível.","Vocabulário por nível do CECR, textos A1–C2 e glossário: toque numa palavra sublinhada para ver a tradução sem sair do texto.",[["Schmitt, Cobb et al. (2015)","https://www.lextutor.ca/cover/papers/schmitt_cobb_etal_2015.pdf"],["Nation: How much input do you need to learn the most frequent 9,000 words?","https://core.ac.uk/download/323110087.pdf"]]],
+   ["✍️","Produção + feedback","Escrever e falar obriga a notar lacunas que a leitura esconde. O feedback específico (o erro, a correção e o porquê) acelera a correção.","Correção palavra por palavra no ditado, explicação em cada questão e pedido de correção pela grade oficial para colar no Claude.",[]],
+  ];
+  $("#view").innerHTML = `<h1>🔬 Por que funciona</h1><p class="sub">Cada recurso do site se apoia em pesquisas sobre memória, aquisição de línguas e motivação. Resumo prático:</p>
+  <div style="display:grid;gap:14px">${items.map(([e,t,ev,app,src])=>`<div class="card"><h3 style="margin-top:0">${e} ${t}</h3><p>${ev}</p><p><b>No site:</b> ${app}</p>${src.length?`<p class="sub" style="font-size:.85rem">Fontes: ${src.map(([n,u])=>`<a href="${u}" target="_blank" rel="noopener">${n}</a>`).join(" · ")}</p>`:""}</div>`).join("")}</div>
+  <div class="card" style="margin-top:14px"><h3 style="margin-top:0">🧭 Rotina recomendada (20–30 min/dia)</h3><ol>
+   <li><b>Revisão inteligente</b> (5 min): o que venceu hoje.</li>
+   <li><b>Desafio do dia</b> (5 min): tudo misturado, com bônus.</li>
+   <li><b>Um insumo</b> (10 min): uma escuta ou uma leitura do seu nível, depois 3 frases de shadowing.</li>
+   <li><b>Uma produção</b> 2–3× por semana: um texto do seu exame-alvo, com correção pelo Claude.</li>
+   <li><b>Simulado</b> a cada 2 semanas para recalibrar o nível.</li></ol></div>`;
 }

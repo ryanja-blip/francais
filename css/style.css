@@ -168,3 +168,16 @@ th{color:var(--muted);font-size:.8rem;text-transform:uppercase}
 .levelpick button.on{border-color:var(--bleu-2);background:rgba(59,108,240,.1)}
 .timer{font-weight:800;font-variant-numeric:tabular-nums}
 .timer.low{color:var(--rouge)}
+/* v2: glossário, missões, viagem */
+.gl{border-bottom:2px dotted var(--bleu-2);cursor:help}
+.gl:hover{background:rgba(59,108,240,.1)}
+.quest .bar{height:8px;border-radius:8px;background:var(--line);overflow:hidden;margin-top:4px}
+.quest .bar div{height:100%;background:var(--or);transition:width .4s}
+.quest.done .bar div{background:var(--vert)}
+.quest.done span{color:var(--muted);text-decoration:line-through}
+.voyage{display:flex;align-items:center;flex-wrap:wrap;gap:2px;margin-top:10px}
+.city{font-size:1.25rem;width:34px;height:34px;display:grid;place-items:center;border-radius:50%;background:var(--bg);border:2px solid var(--line);filter:grayscale(1);opacity:.45}
+.city.on{filter:none;opacity:1;border-color:var(--vert)}
+.city.cur{border-color:var(--or);box-shadow:0 0 0 4px rgba(244,169,31,.25);animation:pulse 1.8s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 8px rgba(244,169,31,.08)}}
+.road{width:8px;height:3px;background:var(--line);border-radius:2px}
