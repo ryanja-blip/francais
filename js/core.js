@@ -22,6 +22,7 @@ const DEFAULT_STATE = () => ({
   quests:null,        // {date, ids, done:[], chest}
   qc:{date:null,c:{}},// contadores do dia para missões
   onboarded:false, target:null, examDate:null, voice:null, orals:[],
+  lvlStats:{}, pairsBest:{},
 });
 let S;
 function load(){ try{ S = Object.assign(DEFAULT_STATE(), JSON.parse(localStorage.getItem(KEY)||"{}")); }catch(e){ S = DEFAULT_STATE(); } if(S.xp>0 && !S.onboarded) S.onboarded = true; }
@@ -324,6 +325,7 @@ const QUESTS = {
  read:["Complete 1 compreensão escrita","sess_ce",1],
  shadow:["Faça 1 sessão de shadowing","sess_shadow",1],
  flash:["Revise 15 flashcards","flash",15],
+ pairs:["Jogue 1 partida de Pares relâmpago","sess_pairs",1],
  xp100:["Ganhe 100 XP hoje","xp",100],
  acc90:["Termine uma sessão com 90%+","acc90",1],
  conj:["Complete 1 sessão de conjugação","sess_conj",1],
@@ -337,7 +339,7 @@ function ensureQuests(){
   if(S.quests && S.quests.date === t) return S.quests;
   const keys = Object.keys(QUESTS), h = hashStr(t), ids = [];
   // 1 fácil de volume, 1 de habilidade, 1 surpresa
-  const pools = [["answers30","ok20","xp100","combo5"],["dictee","listen","read","shadow","conj","flash"],["combo10","review8","acc90","write","oral","listen"]];
+  const pools = [["answers30","ok20","xp100","combo5"],["dictee","listen","read","shadow","conj","flash","pairs"],["combo10","review8","acc90","write","oral","listen"]];
   pools.forEach((p,i)=>{ let k = p[(h>>(i*3)) % p.length]; if(ids.includes(k)) k = p.find(x=>!ids.includes(x)); ids.push(k); });
   S.quests = {date:t, ids, done:[], chest:false}; save();
   return S.quests;

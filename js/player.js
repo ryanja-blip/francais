@@ -47,7 +47,7 @@ function renderQ(){
   } else if(q.kind==="type"){
     body += `<input class="answer" id="ans" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${esc(q.placeholder||"Digite em francês…")}">
       <div class="accents">${ACCENTS.map(a=>`<button onclick="insAccent('${a}')">${a}</button>`).join("")}</div>
-      <div class="actions"><button class="btn ghost" onclick="answerType(true,event)">Não sei</button><button class="btn green" onclick="answerType(false,event)">Verificar</button></div>`;
+      <div class="actions"><button class="btn ghost" onclick="answerType(true,event)">Não sei</button><button class="btn ghost" onclick="giveHint()" title="Revela a próxima letra (vale meia resposta)">💡 Dica</button><button class="btn green" onclick="answerType(false,event)">Verificar</button></div>`;
   } else if(q.kind==="speak"){
     body += SR ? `<div class="actions" style="justify-content:center"><button class="btn red" id="micBtn" onclick="startMic(event)" style="font-size:1.1rem">🎙️ Gravar minha voz</button></div>
       <p class="sub" style="text-align:center" id="micStatus">Ouça, depois aperte e repita a frase em voz alta.</p>` :
@@ -104,6 +104,14 @@ function answerMCQ(k, evt){
   document.querySelectorAll(".choice").forEach((b,j)=>{ b.disabled=true; if(j===q.answer) b.classList.add("ok"); else if(j===k) b.classList.add("ko"); });
   grade(ok?1:0, evt, ok?"":`Resposta: <b>${esc(q.options[q.answer])}</b>`);
 }
+function giveHint(){
+  if(P.answered) return;
+  const el = $("#ans"), ans = P.q.answers[0], cur = el.value;
+  // mantém o que está certo no começo e revela mais um caractere
+  let k = 0; while(k < cur.length && k < ans.length && strip(cur[k].toLowerCase()) === strip(ans[k].toLowerCase())) k++;
+  let next = ans.slice(0, k+1); if(ans[k] === " ") next = ans.slice(0, k+2);
+  el.value = next; el.focus(); P.q.hinted = (P.q.hinted||0) + 1;
+}
 function answerType(giveUp, evt){
   if(P.answered) return;
   const q=P.q, val = giveUp ? "" : $("#ans").value;
@@ -118,6 +126,7 @@ function answerType(giveUp, evt){
   let extra = `Resposta: <b>${esc(answers[0])}</b>`;
   if(q.diff && val.trim()) extra = `<div class="diff">${wordDiff(answers[0], val)}</div>`;
   if(score===.5) extra = `Quase! Cuidado com os acentos: <b>${esc(answers[0])}</b>`;
+  if(score===1 && q.hinted){ score = .5; extra = `Certo, com ${q.hinted} dica(s): vale meia resposta. <b>${esc(answers[0])}</b>`; }
   grade(score, evt, score===1 && !q.diff ? "" : extra);
 }
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -167,6 +176,7 @@ function grade(score, evt, extra){
   const q=P.q; P.answered = true;
   const ok = score===1;
   recordSkill(q.skill||P.cfg.type, score>0);
+  if(q.lvl){ const ls = S.lvlStats[q.lvl] || (S.lvlStats[q.lvl]={ok:0,total:0}); ls.total++; if(score===1) ls.ok++; }
   P.log.push({q, score});
   if(q.onGrade) q.onGrade(score);
   revUpdate(q, score);
@@ -197,6 +207,18 @@ function showFeedback(cls, html){
 }
 function hideFeedback(){ document.body.classList.remove("fb-open"); const f=$("#feedback"); if(f){ f.className="feedback"; f.innerHTML=""; } }
 
+const NEXT = {vocab:"#/pares",pairs:"#/vocab",gram:"#/conjugacao",conj:"#/gramatica",ce:"#/escuta",co:"#/shadowing",dictee:"#/frases",scramble:"#/ditado",shadow:"#/oral",review:"#/desafio",daily:"#/leitura",exam:"#/escrita"};
+function nextSuggestion(type){
+  const due = revDue().length + vocabDue().length;
+  let h = due >= 5 && type!=="review" ? "#/revisao" : NEXT[type];
+  if(!h) return "";
+  const m = MODES.find(x=>x.h===h) || {ico:"➡️",name:"Próximo"};
+  return `<button class="btn green" onclick="go('${h}')">${m.ico} Próximo: ${m.name} →</button>`;
+}
+function transcriptHtml(text){
+  const sents = text.replace(/\n/g," ").match(/[^.!?…]+[.!?…»]*\s*/g) || [text];
+  return `<div class="passage transcript">${sents.filter(x=>x.trim()).map(x=>`<p><button class="btn ghost sm" aria-label="Ouvir frase" onclick="speak(${esc(JSON.stringify(x.trim()))})">▶</button> ${glossHtml(x.trim())}</p>`).join("")}</div>`;
+}
 function finishSession(){
   if(!P) return;
   if(P.tick) clearInterval(P.tick);
@@ -230,8 +252,8 @@ function finishSession(){
     ${surprise?`<div class="card" style="background:linear-gradient(135deg,#fff4d6,#ffe1e4);color:#5a3a00;margin-bottom:12px">🎁 <b>Baú surpresa!</b> +${surprise} XP de bônus</div>`:""}
     ${extra||""}
     ${wrong.length?`<details ${wrong.length<=4?"open":""} style="text-align:left"><summary>Revisar erros (${wrong.length})</summary><table>${wrong.map(w=>`<tr><td>${w.q.reviewHtml || esc(w.q.prompt||w.q.title||"")}</td><td><b>${esc(w.q.kind==="mcq"?w.q.options[w.q.answer]:w.q.kind==="scramble"?w.q.answer:w.q.answers[0])}</b></td></tr>`).join("")}</table></details>`:""}
-    ${cfg.transcript?`<details style="text-align:left"><summary>Ver transcrição</summary><div class="passage">${esc(cfg.transcript)}</div></details>`:""}
-    <div class="actions" style="justify-content:center"><button class="btn ghost" onclick="go('#/')">Início</button><button class="btn" onclick="go('${again}')">De novo ↻</button></div>
+    ${cfg.transcript?`<details open style="text-align:left"><summary>📜 Transcrição interativa</summary><p class="sub" style="font-size:.85rem">Toque ▶ para ouvir cada frase e nas palavras sublinhadas para traduzir. Repita em voz alta (shadowing)!</p>${transcriptHtml(cfg.transcript)}</details>`:""}
+    <div class="actions" style="justify-content:center"><button class="btn ghost" onclick="go('#/')">Início</button><button class="btn ghost" onclick="go('${again}')">De novo ↻</button>${nextSuggestion(cfg.type)}</div>
   </div></div>`;
   P = null;
 }

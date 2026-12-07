@@ -2,6 +2,7 @@
 const MODES = [
  {h:"#/revisao",ico:"📌",name:"Revisão inteligente",desc:"Seus erros voltam no momento certo (repetição espaçada).",tags:["ls"]},
  {h:"#/vocab",ico:"🃏",name:"Vocabulário",desc:"Flashcards com repetição espaçada + quiz.",tags:["ls"]},
+ {h:"#/pares",ico:"⚡",name:"Pares relâmpago",desc:"Jogo da memória contra o relógio. Bata seu recorde!",tags:["ls"]},
  {h:"#/gramatica",ico:"🧩",name:"Gramática",desc:"Estruturas da língua, estilo TCF.",tags:["ls"]},
  {h:"#/leitura",ico:"📰",name:"Compreensão escrita",desc:"Artigos, cartas e anúncios com perguntas.",tags:["ce"]},
  {h:"#/escuta",ico:"🎧",name:"Compreensão oral",desc:"Diálogos, anúncios e entrevistas em áudio.",tags:["co"]},
@@ -16,7 +17,7 @@ const MODES = [
 const TAGN = {co:"CO",ce:"CE",pe:"PE",po:"PO",ls:"LÍNGUA"};
 const SKILLN = {vocab:"Vocabulário",gram:"Gramática",ce:"Compreensão escrita",co:"Compreensão oral",pe:"Produção escrita",po:"Produção oral"};
 
-const SECTION = {treinar:"treinar",revisao:"treinar",vocab:"treinar",flash:"treinar",gramatica:"treinar",leitura:"treinar",escuta:"treinar",ditado:"treinar",frases:"treinar",conjugacao:"treinar",shadowing:"treinar",desafio:"treinar",metodo:"treinar",
+const SECTION = {pares:"treinar",treinar:"treinar",revisao:"treinar",vocab:"treinar",flash:"treinar",gramatica:"treinar",leitura:"treinar",escuta:"treinar",ditado:"treinar",frases:"treinar",conjugacao:"treinar",shadowing:"treinar",desafio:"treinar",metodo:"treinar",
   exames:"exames",simulado:"exames",escrita:"exames",oral:"exames", perfil:"perfil"};
 function go(h){ if(location.hash===h) route(); else location.hash = h; }
 
@@ -40,7 +41,7 @@ function route(){
   const sec = SECTION[path] || "home";
   document.querySelectorAll("nav.tabs a").forEach(a=>a.classList.toggle("active", a.dataset.sec===sec));
   document.body.classList.remove("focus");
-  const V = {oral:vOral, treinar:vTrain, revisao:vReview, shadowing:vShadow, metodo:vMethod, "":vHome, vocab:vVocab, flash:vFlash, gramatica:vGram, leitura:vReading, escuta:vListening, ditado:vDictee, frases:vScramble, conjugacao:vConj, escrita:vWriting, simulado:vExam, desafio:vDaily, exames:vGuide, perfil:vProfile};
+  const V = {pares:vPairs, oral:vOral, treinar:vTrain, revisao:vReview, shadowing:vShadow, metodo:vMethod, "":vHome, vocab:vVocab, flash:vFlash, gramatica:vGram, leitura:vReading, escuta:vListening, ditado:vDictee, frases:vScramble, conjugacao:vConj, escrita:vWriting, simulado:vExam, desafio:vDaily, exames:vGuide, perfil:vProfile};
   (V[path]||vHome)(arg ? decodeURIComponent(arg) : undefined);
   renderTop(); window.scrollTo(0,0);
 }
@@ -280,7 +281,7 @@ const GROUPS = [
  ["📰 Compreensão escrita (CE)","",["#/leitura"],"ce"],
  ["✍️ Produção escrita (PE)","",["#/escrita","#/frases"],"pe"],
  ["🗣️ Produção oral (PO)","",["#/oral","#/shadowing"],"po"],
- ["🧩 Língua: vocabulário e gramática","A base de tudo, cobrada diretamente no TCF.",["#/vocab","#/gramatica","#/conjugacao"],"gram"],
+ ["🧩 Língua: vocabulário e gramática","A base de tudo, cobrada diretamente no TCF.",["#/vocab","#/pares","#/gramatica","#/conjugacao"],"gram"],
 ];
 function vTrain(){
   const all = [...MODES, {h:"#/desafio",ico:"⚡",name:"Desafio do dia",desc:"Tudo misturado, com bônus de XP uma vez por dia.",tags:[]}];

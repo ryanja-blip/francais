@@ -23,7 +23,8 @@ const frForms = fr => fr.replace(/\s*\((m|f)\.\)/g,"").split(/\s*\/\s*/).map(s=>
 function vocabQuestions(lvl, n){
   return vocabPick(lvl, n).map(({w})=>vocabQ(lvl,w));
 }
-function vocabQ(lvl, w){
+function vocabQ(lvl, w){ const q = vocabQ0(lvl,w); q.lvl = lvl; return q; }
+function vocabQ0(lvl, w){
   { const all = DATA.vocab[lvl], key = vkey(lvl,w);
     const others = pick(all.filter(x=>x!==w), 3);
     const r = Math.random(), onGrade = s => srsUpdate(key, s===1?2:s?1:0);
@@ -58,17 +59,17 @@ function textQuestions(t, listening){
 }
 function dicteeQ(l,k){
   const s = DATA.sentences[l][k];
-  return {kind:"type", skill:"co", title:"Ditado", prompt:"Escreva exatamente o que você ouve.", audio:s[0], audioHint:"Ouça, escreva com acentos e pontuação. 🐢 = devagar.", answers:[s[0]], diff:true, xpMult:2,
+  return {lvl:l, kind:"type", skill:"co", title:"Ditado", prompt:"Escreva exatamente o que você ouve.", audio:s[0], audioHint:"Ouça, escreva com acentos e pontuação. 🐢 = devagar.", answers:[s[0]], diff:true, xpMult:2,
     placeholder:"Escreva a frase…", after:`🇧🇷 ${esc(s[1])}`, reviewHtml:"Ditado", rev:{t:"d",l,k}, onGrade:sc=>{ if(sc===1) S.dictPerfect++; }};
 }
 function scrambleQ(l,k){
   const s = DATA.sentences[l][k];
-  return {kind:"scramble", skill:"pe", title:"Monte a frase", promptHtml:`🇧🇷 ${esc(s[1])}`, prompt:s[1], words:s[0].split(" "), answer:s[0], xpMult:1.5, rev:{t:"s",l,k},
+  return {lvl:l, kind:"scramble", skill:"pe", title:"Monte a frase", promptHtml:`🇧🇷 ${esc(s[1])}`, prompt:s[1], words:s[0].split(" "), answer:s[0], xpMult:1.5, rev:{t:"s",l,k},
     after:`<button class="btn ghost sm" onclick="speak(${esc(JSON.stringify(s[0]))})">🔊 Ouvir a frase</button>`};
 }
 function shadowQ(l,k){
   const s = DATA.sentences[l][k];
-  return {kind:"speak", skill:"po", title:"Shadowing · repita em voz alta", promptHtml:`<span style="font-size:1.15rem">${esc(s[0])}</span><br><span class="sub">🇧🇷 ${esc(s[1])}</span>`, prompt:s[0], audio:s[0], answers:[s[0]], xpMult:1.5, rev:{t:"p",l,k},
+  return {lvl:l, kind:"speak", skill:"po", title:"Shadowing · repita em voz alta", promptHtml:`<span style="font-size:1.15rem">${esc(s[0])}</span><br><span class="sub">🇧🇷 ${esc(s[1])}</span>`, prompt:s[0], audio:s[0], answers:[s[0]], xpMult:1.5, rev:{t:"p",l,k},
     audioHint:"Ouça e repita junto, imitando o ritmo e a entonação."};
 }
 const idxs = (arr,n) => pick(arr.map((_,k)=>k), n);

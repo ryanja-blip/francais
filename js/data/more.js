@@ -1,0 +1,203 @@
+// Conteúdo adicional: vocabulário, gramática e frases.
+DATA.vocab.A1.push(
+ ["le petit-déjeuner","o café da manhã","Je prends le petit-déjeuner à sept heures."],
+ ["le déjeuner","o almoço","Le déjeuner est à midi."],
+ ["le dîner","o jantar","On dîne à vingt heures."],
+ ["la voiture","o carro","Ma voiture est rouge."],
+ ["le magasin","a loja","Le magasin ferme à dix-neuf heures."],
+ ["ouvert / ouverte","aberto(a)","La pharmacie est ouverte le dimanche."],
+ ["fermé / fermée","fechado(a)","Le musée est fermé le lundi."],
+ ["la fenêtre","a janela","Ouvre la fenêtre, s'il te plaît."],
+ ["chaud / chaude","quente","Le café est très chaud."],
+ ["froid / froide","frio(a)","Il fait froid en hiver."],
+ ["le temps","o tempo (clima / duração)","Quel temps fait-il ?"],
+ ["regarder","olhar / assistir","Je regarde la télévision."],
+ ["écouter","escutar","J'écoute de la musique."],
+ ["travailler","trabalhar","Elle travaille dans un hôpital."],
+ ["les enfants","as crianças / os filhos","Les enfants jouent dans le parc."],
+);
+DATA.vocab.A2.push(
+ ["le trajet","o trajeto","Le trajet dure une heure."],
+ ["la correspondance","a baldeação / correspondência","J'ai raté ma correspondance à Lyon."],
+ ["la douche","o chuveiro / banho","Je prends une douche le matin."],
+ ["le médicament","o remédio","Prenez ce médicament trois fois par jour."],
+ ["la pharmacie","a farmácia","La pharmacie est en face de la poste."],
+ ["l'ordonnance (f.)","a receita médica","Il faut une ordonnance pour ce médicament."],
+ ["le colis","a encomenda","J'attends un colis."],
+ ["la réduction","o desconto","Il y a une réduction de 20 %."],
+ ["essayer","experimentar / tentar","Je peux essayer cette veste ?"],
+ ["la taille","o tamanho / a altura","Quelle est votre taille ?"],
+ ["s'inscrire","inscrever-se","Je me suis inscrit au cours de danse."],
+ ["le cours","a aula / o curso","Le cours commence à neuf heures."],
+ ["fatigué / fatiguée","cansado(a)","Je suis fatigué après le travail."],
+ ["s'ennuyer","entediar-se","Les enfants s'ennuient pendant le voyage."],
+ ["le bruit","o barulho","Il y a trop de bruit dans la rue."],
+);
+DATA.vocab.B1.push(
+ ["la reconversion","a mudança de carreira","Elle a fait une reconversion professionnelle."],
+ ["le stage","o estágio","Il fait un stage de six mois."],
+ ["l'entretien (m.)","a entrevista","J'ai un entretien demain matin."],
+ ["les heures supplémentaires","as horas extras","Il fait beaucoup d'heures supplémentaires."],
+ ["le congé","a licença / folga","Je suis en congé la semaine prochaine."],
+ ["démissionner","pedir demissão","Il a démissionné pour créer son entreprise."],
+ ["le recyclage","a reciclagem","Le recyclage du plastique progresse."],
+ ["le covoiturage","a carona compartilhada","Je vais au travail en covoiturage."],
+ ["la pollution","a poluição","La pollution de l'air est un problème majeur."],
+ ["l'inquiétude (f.)","a preocupação","Son inquiétude est compréhensible."],
+ ["s'habituer à","acostumar-se a","Je me suis habitué au froid."],
+ ["mettre en place","implementar","La ville a mis en place des pistes cyclables."],
+ ["un point de vue","um ponto de vista","Je comprends ton point de vue."],
+ ["convaincre","convencer","Il m'a convaincu de partir."],
+ ["la solidarité","a solidariedade","La solidarité entre voisins est importante."],
+);
+DATA.vocab.B2.push(
+ ["la reconnaissance","o reconhecimento / a gratidão","Les soignants méritent plus de reconnaissance."],
+ ["le décalage","a defasagem / o descompasso","Il y a un décalage entre les discours et les actes."],
+ ["un frein","um freio / obstáculo","Le coût est un frein à l'innovation."],
+ ["une tendance","uma tendência","La tendance est à la baisse."],
+ ["accroître","aumentar","Cette mesure accroît les inégalités."],
+ ["atténuer","atenuar","Il faut atténuer les effets de la crise."],
+ ["un dispositif","um mecanismo / programa","Le gouvernement a créé un nouveau dispositif d'aide."],
+ ["la sensibilisation","a conscientização","Une campagne de sensibilisation a été lancée."],
+ ["revendiquer","reivindicar","Les salariés revendiquent une hausse de salaire."],
+ ["les retombées (f.)","as consequências / repercussões","Les retombées économiques sont importantes."],
+ ["un bilan","um balanço","Le bilan de l'année est positif."],
+ ["d'emblée","logo de início","Il a refusé d'emblée."],
+ ["la cohésion sociale","a coesão social","Le sport favorise la cohésion sociale."],
+ ["une polémique","uma polêmica","Ses propos ont déclenché une polémique."],
+ ["dénoncer","denunciar","L'association dénonce les conditions de travail."],
+);
+DATA.vocab.C1.push(
+ ["un paradigme","um paradigma","Nous assistons à un changement de paradigme."],
+ ["imputer","atribuir (culpa)","On ne peut imputer cet échec au seul ministre."],
+ ["une dérive","um desvio / excesso","Il faut éviter les dérives sécuritaires."],
+ ["être tributaire de","depender de","L'agriculture est tributaire du climat."],
+ ["exacerber","exacerbar","La crise a exacerbé les tensions."],
+ ["un garde-fou","uma salvaguarda","La loi prévoit des garde-fous."],
+ ["la pertinence","a pertinência","Je doute de la pertinence de cette mesure."],
+ ["au demeurant","aliás / de resto","Cette idée, au demeurant intéressante, reste floue."],
+ ["susciter l'adhésion","conquistar a adesão","Le projet peine à susciter l'adhésion."],
+ ["un levier","uma alavanca","L'éducation est un levier essentiel."],
+);
+DATA.vocab.C2.push(
+ ["la quintessence","a quintessência","La quintessence de l'esprit français."],
+ ["circonspect","circunspecto / cauteloso","Il reste circonspect face à ces promesses."],
+ ["un pis-aller","um mal menor / quebra-galho","Cette solution n'est qu'un pis-aller."],
+ ["l'atavisme (m.)","o atavismo","Un atavisme culturel difficile à dépasser."],
+ ["sempiternel","eterno / interminável","Ses sempiternelles plaintes nous lassent."],
+ ["oiseux","ocioso / inútil","Une discussion oiseuse."],
+ ["subsumer","subsumir","Ces cas particuliers sont subsumés sous une règle générale."],
+ ["une gageure","uma aposta difícil","Traduire ce poème était une gageure."],
+ ["s'arroger","arrogar-se","Il s'est arrogé le droit de décider."],
+ ["la vacuité","a vacuidade / o vazio","La vacuité de ce discours est frappante."],
+);
+
+DATA.grammar.A1.push(
+ ["Nous ___ au restaurant ce soir.",["mangeons","mangons","mange","mangez"],0,"Verbos em -ger mantêm o « e » antes de « -ons »: nous mangeons."],
+ ["Tu ___ le bus ou le métro ?",["prends","prend","prenez","prendre"],0,"Prendre: tu prends."],
+ ["Il n'y a pas ___ lait dans le frigo.",["de","du","le","des"],0,"Depois da negação, o partitivo vira « de »."],
+ ["___ heure est-il ?",["Quelle","Quel","Quels","Qu'"],0,"« heure » é feminino: quelle."],
+ ["Elle est ___ !",["belle","beau","bel","beaux"],0,"Feminino de beau: belle."],
+ ["Ce sont ___ livres.",["mes","mon","ma","me"],0,"Plural: mes."],
+);
+DATA.grammar.A2.push(
+ ["Je ___ que tu as raison.",["crois","croie","croyais pas","croit"],0,"Croire: je crois (indicativo após afirmação)."],
+ ["Il faisait beau quand nous ___ .",["sommes sortis","sortions toujours","sortirons","sortons"],0,"Ação pontual que interrompe o cenário (imparfait) → passé composé."],
+ ["Ce sont les clés ___ j'ai perdues.",["que","qui","où","dont"],0,"COD → que (e o particípio concorda: perdues)."],
+ ["Tu parles à Paul ? — Oui, je ___ parle.",["lui","le","leur","y"],0,"parler à quelqu'un → lui."],
+ ["Il est ___ intelligent que son frère.",["aussi","autant","si bien","tant"],0,"Comparação de igualdade com adjetivo: aussi … que."],
+ ["Nous partirons ___ deux semaines.",["dans","il y a","depuis","pendant que"],0,"Futuro a partir de agora: dans."],
+);
+DATA.grammar.B1.push(
+ ["Je voudrais que tu ___ avec moi.",["viennes","viens","viendras","venais"],0,"Vontade + que → subjonctif."],
+ ["Si tu avais travaillé, tu ___ réussi.",["aurais","aurai","avais","as"],0,"Si + plus-que-parfait → conditionnel passé."],
+ ["Il est parti sans ___ au revoir.",["dire","dit","disant","qu'il dise au"],0,"sans + infinitivo."],
+ ["C'est la personne ___ je pense souvent.",["à qui","que","dont","qui"],0,"penser à quelqu'un → à qui."],
+ ["Il a plu toute la journée ; ___, le match a été annulé.",["par conséquent","pourtant","en revanche","bien que"],0,"Consequência: par conséquent."],
+ ["Elle travaille ___ gagner sa vie.",["pour","pour que","afin qu'","parce que"],0,"Mesmo sujeito → pour + infinitivo."],
+);
+DATA.grammar.B2.push(
+ ["Il faudrait que nous ___ une solution rapidement.",["trouvions","trouvons","trouverons","trouvions pas"],0,"Il faut que → subjonctif."],
+ ["À moins qu'il ne ___ , nous partirons à 8 h.",["pleuve","pleut","pleuvra","pleuvait"],0,"« à moins que » + (ne expletivo) + subjonctif."],
+ ["Bien qu'elle ___ raison, personne ne l'a écoutée.",["ait eu","a eu","avait","aura"],0,"bien que + subjonctif passé."],
+ ["Elle s'est fait ___ les cheveux.",["couper","coupée","coupés","coupé"],0,"Se faire + infinitivo (causativo); « fait » fica invariável."],
+ ["Ce n'est pas que je ___ contre, mais…",["sois","suis","serai","étais"],0,"« Ce n'est pas que » + subjonctif."],
+ ["La réunion ___ lieu demain a été reportée.",["qui devait avoir","qu'elle devait avoir","dont devait avoir","où devait avoir"],0,"Relativo sujeito: qui."],
+);
+DATA.grammar.C1.push(
+ ["Quoi qu'il ___ , il ne sera pas cru.",["dise","dit","dira","disait"],0,"Quoi que + subjonctif."],
+ ["Pour autant que je ___ , le projet est abandonné.",["sache","sais","saurai","savais"],0,"Pour autant que + subjonctif."],
+ ["Il n'a pas ___ s'excuser.",["daigné","daignait","daigner","daignant"],0,"Passé composé: n'a pas daigné."],
+ ["Si tant est qu'il ___ venir, il sera le bienvenu.",["puisse","peut","pourra","pourrait"],0,"« si tant est que » + subjonctif."],
+ ["Toujours ___ que la décision a été prise.",["est-il","il est","fut-il que","soit-il"],0,"« Toujours est-il que » (fixo) = o fato é que."],
+ ["Il s'en est ___ de peu.",["fallu","falloir","faut","fallait"],0,"Expressão: il s'en est fallu de peu."],
+);
+DATA.grammar.C2.push(
+ ["« Fût-il ministre, il devrait respecter la loi. » Que significa « Fût-il ministre » ?",["Mesmo que fosse ministro…","Porque era ministro…","Quando foi ministro…","Se tivesse sido ministro…"],0,"« Fût-il » = mesmo que ele fosse (inversão + subj. imperfeito, concessão)."],
+ ["Que ne l'ai-je ___ plus tôt !",["su","savoir","sais","sache"],0,"Exclamação literária de lamento: Que ne l'ai-je su !"],
+ ["Il n'est ___ de pire sourd que celui qui ne veut pas entendre.",["point","pas","rien","guère que"],0,"Provérbio com « ne … point »."],
+ ["Ils se sont ___ les mains.",["lavé","lavés","lavées","laver"],0,"COD « les mains » depois do verbo: particípio invariável."],
+ ["Les mains qu'ils se sont ___ étaient sales.",["lavées","lavé","lavés","laver"],0,"COD anteposto (que = les mains, fem. pl.): concorda."],
+ ["« Dussé-je y passer la nuit, je finirai. » Que significa « Dussé-je » ?",["Mesmo que eu tenha de passar a noite","Porque passei a noite","Se eu passar a noite","Sem passar a noite"],0,"« Dussé-je » = mesmo que eu devesse (forma literária)."],
+);
+
+DATA.sentences.A1.push(
+ ["Je travaille du lundi au vendredi.","Trabalho de segunda a sexta."],
+ ["Nous habitons près de la mer.","Moramos perto do mar."],
+ ["Mon frère aime le football.","Meu irmão gosta de futebol."],
+ ["Il est huit heures et demie.","São oito e meia."],
+ ["Tu veux un thé ou un café ?","Você quer um chá ou um café?"],
+ ["La banque est à côté de la poste.","O banco fica ao lado do correio."],
+ ["J'ai deux chats et un chien.","Tenho dois gatos e um cachorro."],
+ ["Le samedi, je vais au marché.","No sábado, vou à feira."],
+);
+DATA.sentences.A2.push(
+ ["Je me suis réveillé tard ce matin.","Acordei tarde hoje de manhã."],
+ ["Quand j'étais enfant, je jouais dehors.","Quando eu era criança, brincava lá fora."],
+ ["Nous partirons en vacances en août.","Sairemos de férias em agosto."],
+ ["Elle n'a jamais visité Paris.","Ela nunca visitou Paris."],
+ ["Il y a beaucoup de monde dans le métro.","Tem muita gente no metrô."],
+ ["Je vais lui téléphoner ce soir.","Vou ligar para ele hoje à noite."],
+ ["Ce restaurant est meilleur que l'autre.","Este restaurante é melhor que o outro."],
+ ["On s'est rencontrés à l'université.","Nos conhecemos na universidade."],
+);
+DATA.sentences.B1.push(
+ ["Je pense qu'il faut changer nos habitudes.","Acho que é preciso mudar nossos hábitos."],
+ ["Si tu veux, on peut en parler demain.","Se você quiser, podemos falar disso amanhã."],
+ ["Il est important que chacun fasse un effort.","É importante que cada um faça um esforço."],
+ ["Malgré la pluie, nous sommes sortis.","Apesar da chuva, nós saímos."],
+ ["C'est pourquoi j'ai décidé de démissionner.","É por isso que decidi pedir demissão."],
+ ["Depuis que je fais du sport, je dors mieux.","Desde que faço esporte, durmo melhor."],
+ ["Je te conseille de lire ce livre.","Te aconselho a ler este livro."],
+ ["Il m'a demandé si j'étais libre samedi.","Ele me perguntou se eu estava livre no sábado."],
+);
+DATA.sentences.B2.push(
+ ["Il aurait fallu prendre une décision plus tôt.","Teria sido preciso tomar uma decisão mais cedo."],
+ ["Bien que la mesure soit utile, elle reste impopulaire.","Embora a medida seja útil, continua impopular."],
+ ["Cette réforme risque d'accroître les inégalités.","Essa reforma corre o risco de aumentar as desigualdades."],
+ ["À condition que tout le monde participe, le projet réussira.","Desde que todos participem, o projeto dará certo."],
+ ["Les experts préconisent une approche plus globale.","Os especialistas recomendam uma abordagem mais global."],
+ ["Je ne pense pas que ce soit la bonne solution.","Não acho que seja a boa solução."],
+ ["Il convient de nuancer cette affirmation.","Convém matizar essa afirmação."],
+ ["Quant aux jeunes, ils semblent plus optimistes.","Quanto aos jovens, parecem mais otimistas."],
+);
+DATA.sentences.C1.push(
+ ["Il serait illusoire de croire que tout est réglé.","Seria ilusório acreditar que tudo está resolvido."],
+ ["Cette évolution s'inscrit dans un contexte plus large.","Essa evolução se insere num contexto mais amplo."],
+ ["Encore faut-il que les moyens suivent.","Ainda é preciso que os recursos acompanhem."],
+ ["Loin de résoudre le problème, cette mesure l'aggrave.","Longe de resolver o problema, essa medida o agrava."],
+ ["Il n'en demeure pas moins que la question reste ouverte.","Não deixa de ser verdade que a questão continua aberta."],
+ ["Reste à savoir si l'opinion publique suivra.","Resta saber se a opinião pública vai acompanhar."],
+ ["D'aucuns y voient une avancée majeure.","Alguns veem nisso um grande avanço."],
+ ["Quoi qu'on en dise, le bilan est positif.","Digam o que disserem, o balanço é positivo."],
+);
+DATA.sentences.C2.push(
+ ["Sa réponse, pour le moins laconique, n'a convaincu personne.","Sua resposta, no mínimo lacônica, não convenceu ninguém."],
+ ["Point n'est besoin de rappeler les enjeux.","Não é preciso relembrar o que está em jogo."],
+ ["Il s'en fallut de peu que tout s'effondrât.","Por pouco tudo não desmoronou."],
+ ["À l'aune de ces critères, l'échec est patent.","À luz desses critérios, o fracasso é evidente."],
+ ["Nul n'est censé ignorer la loi.","Ninguém pode alegar desconhecer a lei."],
+ ["Ce discours relève davantage de l'incantation que de l'analyse.","Esse discurso é mais encantamento do que análise."],
+ ["Force nous est de reconnaître notre erreur.","Somos forçados a reconhecer nosso erro."],
+ ["Qu'il le veuille ou non, il devra rendre des comptes.","Queira ou não, ele terá de prestar contas."],
+);

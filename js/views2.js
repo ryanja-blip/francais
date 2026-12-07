@@ -247,6 +247,7 @@ function vProfile(){
     <div class="card"><div class="qtitle">Sequência</div><h2 style="margin:.2em 0">🔥 ${streakAlive()} dia(s)</h2><p>Recorde: ${S.streak.best} · Sessões: ${S.sessions}</p></div>
     <div class="card"><div class="qtitle">Meta diária</div><div class="row" style="margin-top:8px">${[20,50,100,200].map(g=>`<button class="btn ${S.goal===g?"":"ghost"} sm" onclick="S.goal=${g};save();vProfile();renderTop()">${g} XP</button>`).join("")}</div><p class="sub">20 leve · 50 regular · 100 sério · 200 intenso</p></div>
   </div>
+  <h3>🗺️ Domínio por nível</h3><div class="card">${masteryHtml()}</div>
   <h3>Últimos 28 dias</h3><div class="card"><div class="heat">${days}</div></div>
   <h3>Competências</h3><div class="card skillbars">${skills}</div>
   <h3>Conquistas (${Object.keys(S.ach).length}/${ACH.length})</h3>
@@ -256,6 +257,7 @@ function vProfile(){
     <label>🎯 Objetivo: <select class="lvl-select" onchange="S.target=this.value;save()">${["DELF / DALF","TCF","TEF (Canadá / Québec)","Aprender por prazer"].map(o=>`<option ${S.target===o?"selected":""}>${o}</option>`).join("")}</select></label>
     <label>📅 Data da prova: <input type="date" class="lvl-select" value="${S.examDate||""}" onchange="S.examDate=this.value||null;save()"></label>
   </div><div style="margin-bottom:12px">${voicePanel()}</div>
+  <div class="row" style="margin-bottom:12px"><span>📅 Lembrete diário às</span><input type="time" id="remTime" class="lvl-select" value="19:00"><button class="btn ghost sm" onclick="downloadReminder()">Adicionar ao calendário</button></div>
   <details style="margin-bottom:12px"><summary>🔧 Diagnóstico de áudio</summary>${audioDiag()}</details><div class="row">
     <button class="btn ghost sm" onclick="S.sound=!S.sound;save();vProfile()">${S.sound?"🔊 Som ligado":"🔇 Som desligado"}</button>
     <button class="btn ghost sm" onclick="exportData()">⬇️ Exportar progresso</button>
