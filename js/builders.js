@@ -77,14 +77,15 @@ const scrambleQuestions = (lvl,n) => idxs(DATA.sentences[lvl],n).map(k=>scramble
 const shadowQuestions = (lvl,n) => idxs(DATA.sentences[lvl],n).map(k=>shadowQ(lvl,k));
 
 /* Conjugação */
-const PRON_RE = /^(je|j'|tu|il|elle|on|nous|vous|ils|elles)\s*/i;
+const PRON_RE = /^(j'|(je|tu|il|elle|on|nous|vous|ils|elles)\s+)/i;
 function conjMatch(val, expected, loose){
-  let v = norm(val).replace(PRON_RE,"");
-  if(loose) v = strip(v);
+  const f = x => loose ? strip(norm(x)) : norm(x);
+  const vals = [f(val), f(val).replace(PRON_RE,"")];
   // aceita "allé(e)" → allé / allée ; "allé(e)s" → allés / allées
   const variants = [expected, expected.replace(/\(e\)/g,""), expected.replace(/\(e\)/g,"e")].map(x=>x.replace(/\(s\)/g,""))
     .concat([expected.replace(/\(e\)/g,"").replace(/\(s\)/g,"s"), expected.replace(/\(e\)/g,"e").replace(/\(s\)/g,"s")]);
-  return variants.some(x => (loose?strip(norm(x)):norm(x)) === v);
+  variants.push(expected);
+  return variants.some(x => { const e = f(x); return vals.includes(e); });
 }
 function pronoun(p, form){
   if(p==="je" && /^[aeéèêiîoôuûh]/i.test(form) && !/^(me|te|se) /.test(form)) return "j'";
