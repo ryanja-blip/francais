@@ -56,6 +56,8 @@ function renderQ(){
       <button class="btn ghost sm" onclick="selfRate(0,event)">😵 Não consegui</button>
       <button class="btn ghost sm" onclick="selfRate(.5,event)">🤔 Mais ou menos</button>
       <button class="btn ghost sm" onclick="selfRate(1,event)">😎 Repeti bem</button></div>`;
+  } else if(q.kind==="table"){
+    body += renderTableQ(q);
   } else if(q.kind==="scramble"){
     q._picked = q._picked || [];
     body += `<div class="tiles" id="built"></div><div class="tiles" id="pool" style="border-style:solid"></div>
@@ -75,6 +77,7 @@ function renderQ(){
   if(P.deadline) tickTimer();
   if(q.kind==="type"){ const a=$("#ans"); a.focus(); a.addEventListener("keydown",e=>{ if(e.key==="Enter"){ e.preventDefault(); e.stopPropagation(); P.answered?nextQ():answerType(false,e);} }); }
   if(q.kind==="scramble") drawTiles();
+  if(q.kind==="table") bindTableQ();
   if(q.audioWord) nativeAudio(q.audio);
   if(q.audio && q.autoplay!==false && audioUnlocked) setTimeout(playQ, 350);
 }
@@ -88,7 +91,7 @@ function askQuit(){
   setTimeout(()=>{ if(b.isConnected){ delete b.dataset.armed; b.textContent="✕"; b.classList.remove("red"); b.classList.add("ghost"); } }, 3000);
 }
 function playQ(){ if(!P||!P.q||!P.q.audio) return; P.q.audioWord ? playWord(P.q.audio) : speak(P.q.audio); }
-function insAccent(a){ const el=$("#ans"); const s=el.selectionStart; el.value = el.value.slice(0,s)+a+el.value.slice(el.selectionEnd); el.focus(); el.selectionStart=el.selectionEnd=s+a.length; }
+function insAccent(a){ const el = (typeof lastAns!=="undefined" && lastAns && lastAns.isConnected && !lastAns.disabled) ? lastAns : $("#ans"); if(!el) return; const s=el.selectionStart; el.value = el.value.slice(0,s)+a+el.value.slice(el.selectionEnd); el.focus(); el.selectionStart=el.selectionEnd=s+a.length; }
 
 function drawTiles(){
   const q=P.q;
@@ -196,6 +199,7 @@ function grade(score, evt, extra){
      ${extra?`<div class="expl">${extra}</div>`:""}
      ${q.expl?`<div class="expl">💡 ${esc(q.expl)}</div>`:""}
      ${q.after?`<div class="expl">${q.after}</div>`:""}
+     ${score<1 && q.afterWrong?`<div class="expl">${q.afterWrong}</div>`:""}
      ${score<1 && q.rev?`<div class="expl" style="opacity:.8">📌 Vai para o caderno de erros: volta na revisão para você fixar.</div>`:""}`);
 }
 function showFeedback(cls, html){
@@ -251,7 +255,7 @@ function finishSession(){
     </div>
     ${surprise?`<div class="card" style="background:linear-gradient(135deg,#fff4d6,#ffe1e4);color:#5a3a00;margin-bottom:12px">🎁 <b>Baú surpresa!</b> +${surprise} XP de bônus</div>`:""}
     ${extra||""}
-    ${wrong.length?`<details ${wrong.length<=4?"open":""} style="text-align:left"><summary>Revisar erros (${wrong.length})</summary><table>${wrong.map(w=>`<tr><td>${w.q.reviewHtml || esc(w.q.prompt||w.q.title||"")}</td><td><b>${esc(w.q.kind==="mcq"?w.q.options[w.q.answer]:w.q.kind==="scramble"?w.q.answer:w.q.answers[0])}</b></td></tr>`).join("")}</table></details>`:""}
+    ${wrong.length?`<details ${wrong.length<=4?"open":""} style="text-align:left"><summary>Revisar erros (${wrong.length})</summary><table>${wrong.map(w=>`<tr><td>${w.q.reviewHtml || esc(w.q.prompt||w.q.title||"")}</td><td><b>${esc(w.q.kind==="mcq"?w.q.options[w.q.answer]:w.q.kind==="scramble"?w.q.answer:w.q.kind==="table"?w.q.rows.map(r=>cjPlain(r.answer)).join(", "):w.q.answers[0])}</b></td></tr>`).join("")}</table></details>`:""}
     ${cfg.transcript?`<details open style="text-align:left"><summary>📜 Transcrição interativa</summary><p class="sub" style="font-size:.85rem">Toque ▶ para ouvir cada frase e nas palavras sublinhadas para traduzir. Repita em voz alta (shadowing)!</p>${transcriptHtml(cfg.transcript)}</details>`:""}
     <div class="actions" style="justify-content:center"><button class="btn ghost" onclick="go('#/')">Início</button><button class="btn ghost" onclick="go('${again}')">De novo ↻</button>${nextSuggestion(cfg.type)}</div>
   </div></div>`;
