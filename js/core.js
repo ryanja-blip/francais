@@ -23,6 +23,7 @@ const DEFAULT_STATE = () => ({
   qc:{date:null,c:{}},// contadores do dia para missões
   onboarded:false, target:null, examDate:null, voice:null, orals:[],
   lvlStats:{}, pairsBest:{},
+  cj:{}, cjTk:"trilha", cjAuto:true, // ateliê de conjugação
 });
 let S;
 function load(){ try{ S = Object.assign(DEFAULT_STATE(), JSON.parse(localStorage.getItem(KEY)||"{}")); }catch(e){ S = DEFAULT_STATE(); } if(S.xp>0 && !S.onboarded) S.onboarded = true; }

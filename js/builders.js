@@ -105,7 +105,7 @@ function conjQ(v, tk, pi){
     return {kind:"type", skill:"gram", title:`Conjugação · ${t.name}`,
       promptHtml:`<b>${esc(v)}</b> <span class="sub">(${esc(DATA.verbs[v].pt)})</span><br>${esc(pre)}${esc(pr)}<span class="blank">&nbsp;</span>`,
       prompt:`${v} — ${t.name} — ${p}`, answers:[form], match:conjMatch, placeholder:"só a forma verbal", xpMult:1.2,
-      reviewHtml:`${esc(v)} · ${esc(t.name)} · ${esc(p)}`, rev:{t:"c",v,tk,pi}};
+      reviewHtml:`${esc(v)} · ${esc(t.name)} · ${esc(p)}`, rev:{t:"c",v,tk,pi}, onGrade:s=>{ if(typeof cjUpdate==="function") cjUpdate(v,tk,pi,s); }};
   }
 }
 

@@ -10,7 +10,7 @@ const MODES = [
  {h:"#/shadowing",ico:"🗣️",name:"Shadowing",desc:"Ouça e repita em voz alta; o microfone confere sua pronúncia.",tags:["co","po"]},
  {h:"#/oral",ico:"🎤",name:"Produção oral",desc:"Tarefas de DELF, TCF e TEF: preparação, gravação e transcrição.",tags:["po"]},
  {h:"#/frases",ico:"🔀",name:"Monte a frase",desc:"Reordene as palavras, internalize a sintaxe.",tags:["pe"]},
- {h:"#/conjugacao",ico:"🔁",name:"Conjugação",desc:"Verbos essenciais em 6 tempos.",tags:["ls"]},
+ {h:"#/conjugacao",ico:"🔁",name:"Ateliê de conjugação",desc:"Trilha de 12 lições, 7 jogos e revisão dos verbos que você erra.",tags:["ls"]},
  {h:"#/escrita",ico:"✍️",name:"Produção escrita",desc:"Propostas DELF/DALF, TCF e TEF com cronômetro.",tags:["pe"]},
  {h:"#/simulado",ico:"🎓",name:"Simulado adaptativo",desc:"Teste de nível cronometrado, estima A1–C2.",tags:["ce","co","ls"]},
 ];
@@ -196,14 +196,6 @@ function vScramble(){
   $("#view").innerHTML = `<h1>🔀 Monte a frase</h1><p class="sub">Coloque as palavras na ordem certa a partir da tradução. Ótimo para internalizar a ordem dos pronomes, negações e conectores.</p>${lvlPicker()}
   <div class="grid"><a class="card" href="#" onclick="event.preventDefault();runSession({title:'Monte a frase ${S.level}',type:'scramble',questions:scrambleQuestions(S.level,6),again:'#/frases'})"><div class="ico">🔀</div><h3>6 frases · ${S.level}</h3><p>Toque nas palavras na ordem.</p></a></div>`;
 }
-function vConj(){
-  const tenses = Object.values(DATA.tenses).filter(t=>LEVELS.indexOf(t.lvl)<=Math.max(1,LEVELS.indexOf(S.level))).map(t=>t.name).join(", ");
-  $("#view").innerHTML = `<h1>🔁 Conjugação</h1><p class="sub">${Object.keys(DATA.verbs).length} verbos essenciais. Digite só a forma verbal (o pronome é opcional). Tempos no nível ${S.level}: ${tenses}.</p>${lvlPicker()}
-  <div class="grid"><a class="card" href="#" onclick="event.preventDefault();runSession({title:'Conjugação',type:'conj',questions:conjQuestions(S.level,12),again:'#/conjugacao'})"><div class="ico">🔁</div><h3>12 formas</h3><p>Combo de acertos multiplica o XP!</p></a>
-  <a class="card" href="#" onclick="event.preventDefault();runSession({title:'Conjugação relâmpago',type:'conj',questions:conjQuestions(S.level,30),timer:150,xpMult:1.5,again:'#/conjugacao'})"><div class="ico">⚡</div><h3>Relâmpago</h3><p>Quantas em 2 min 30? XP ×1,5.</p></a></div>
-  <details class="card" style="margin-top:16px"><summary>Tabela de referência</summary>${Object.entries(DATA.verbs).map(([v,d])=>`<h4>${esc(v)} <span class="sub">(${esc(d.pt)})</span></h4><div style="overflow-x:auto"><table><tr><th></th>${Object.values(DATA.tenses).map(t=>`<th>${t.name}</th>`).join("")}</tr>${DATA.persons.map((p,i)=>`<tr><td><b>${p}</b></td>${Object.keys(DATA.tenses).map(k=>`<td>${esc(d[k].split(",")[i])}</td>`).join("")}</tr>`).join("")}</table></div>`).join("")}</details>`;
-}
-
 /* --- Blocos extras da página inicial --- */
 function weekXP(offset){
   let sum = 0; const d = new Date(); const dow = (d.getDay()+6)%7; // segunda = 0
